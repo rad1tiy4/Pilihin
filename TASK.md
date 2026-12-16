@@ -40,5 +40,5 @@
 - [x] Audit build (`next build`), `eslint`, `tsc --noEmit`, logika bisnis randomizer/CRUD, dan responsivitas mobile (`360px`)
 - [x] Tes isolasi data antar akun (RLS verification via query lintas-user & Supabase security advisors)
 - [ ] Tes sinkronisasi data real-time antara browser laptop dan HP
-- [ ] Push kode ke GitHub repository
-- [ ] Deploy ke Vercel / Cloudflare dan daftarkan URL callback ke Supabase Auth & Google Cloud Console
+- [x] Push kode ke GitHub repository
+- [ ] Deploy ke Cloudflare Workers (`https://pilihin.raditiaradtia853.workers.dev`) dan daftarkan URL callback ke Supabase Auth & Google Cloud Console

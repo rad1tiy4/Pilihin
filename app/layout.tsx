@@ -1,52 +1,31 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
 export const metadata: Metadata = {
-  title: "Pilihin — Biar Nggak Capek Mikir",
+  title: "Pilihin — Jadwal harian",
   description:
-    "Aplikasi pengacak pilihan harian pribadi sesuai sisa uang, waktu luang, energi, dan cuaca.",
+    "Atur kegiatan, lihat jadwal mingguan, dan temukan waktu luang dalam satu kalender pribadi.",
+  icons: { icon: "/pilihin.svg" },
 };
-
-const themeInitScript = `
-(function() {
-  try {
-    var saved = localStorage.getItem('pilihin-theme');
-    var root = document.documentElement;
-    if (saved === 'light') {
-      root.classList.remove('dark');
-    } else {
-      root.classList.add('dark');
-    }
-  } catch (e) {}
-})();
-`;
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const themeInitScript = `try{document.documentElement.classList.toggle('dark',localStorage.getItem('pilihin-theme')==='dark')}catch{}`;
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="id"
-      suppressHydrationWarning
-      className={`dark ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
-    >
+    <html lang="id" suppressHydrationWarning className={jakarta.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full bg-stone-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 flex flex-col transition-colors duration-200 motion-reduce:transition-none selection:bg-amber-400/30 selection:text-amber-200">
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

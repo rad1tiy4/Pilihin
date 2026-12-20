@@ -1,0 +1,251 @@
+import type { Item, NewItemInput } from "@/types/database";
+
+// Jam dinding lokal, bukan timestamp. 1440 berarti tepat tengah malam berikutnya.
+export type Interval = { start: number; end: number };
+export type Schedule = Interval & { date: string };
+export type ActivityInput = {
+  title: string;
+  note: string;
+  schedule: Schedule | null;
+};
+export type Activity = ActivityInput & { id: string; completed: boolean };
+export type Block = Interval & { activity: Activity };
+export const DAY = 1440;
+export const minDate = "1900-01-01";
+export const maxDate = "9999-12-31";
+export const weekdays = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+const two = (n: number) => String(n).padStart(2, "0");
+export const localDay = (date: Date) =>
+  [date.getFullYear(), two(date.getMonth() + 1), two(date.getDate())].join("-");
+export function validDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < minDate || value > maxDate)
+    return false;
+  const day = new Date(value + "T12:00Z");
+  return !isNaN(day.valueOf()) && day.toISOString().slice(0, 10) === value;
+}
+export function shiftDay(date: string, days: number) {
+  const d = new Date(date + "T12:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().split("T")[0];
+}
+export function moveMonth(date: string, months: number) {
+  const d = new Date(date + "T12:00Z");
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + months, 1);
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  d.setUTCDate(Math.min(last, day));
+  return d.toISOString().split("T")[0];
+}
+export function datesFor(date: string, view: "week" | "month") {
+  const first = view === "week" ? date : date.slice(0, 8) + "01";
+  const offset = (new Date(first + "T12:00Z").getUTCDay() + 6) % 7;
+  const last = new Date(
+    Date.UTC(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0),
+  ).getUTCDate();
+  const days = view === "week" ? 7 : Math.ceil((offset + last) / 7) * 7;
+  return Array.from({ length: days }, (_, i) => shiftDay(first, i - offset));
+}
+
+const formats = {
+  long: new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "full",
+    timeZone: "UTC",
+  }),
+  month: new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }),
+  short: new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }),
+  brief: new Intl.DateTimeFormat("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }),
+};
+export function dateLabel(day: string, format: keyof typeof formats = "long") {
+  return formats[format].format(new Date(day + "T12:00Z"));
+}
+export function timeLabel(minutes: number) {
+  if (minutes === DAY) return "24:00";
+  return two(Math.floor((minutes % DAY) / 60)) + ":" + two(minutes % 60);
+}
+export function minutesOf(value: string) {
+  const [h, m] = value.split(":").map(Number);
+  return h * 60 + m;
+}
+export function durationLabel(minutes: number) {
+  if (minutes < 60) return minutes + " menit";
+  return (
+    Math.floor(minutes / 60) +
+    " jam" +
+    (minutes % 60 ? " " + (minutes % 60) + " menit" : "")
+  );
+}
+export function scheduleLabel(slot: Schedule) {
+  return (
+    timeLabel(slot.start) +
+    "–" +
+    timeLabel(slot.end) +
+    (slot.end > DAY ? " (+1 hari)" : "")
+  );
+}
+
+export function isSchedule(slot: Schedule) {
+  return (
+    validDay(slot.date) &&
+    Number.isInteger(slot.start) &&
+    Number.isInteger(slot.end) &&
+    slot.start >= 0 &&
+    slot.start < DAY &&
+    slot.end > slot.start &&
+    slot.end <= slot.start + DAY &&
+    (slot.date !== maxDate || slot.end <= DAY)
+  );
+}
+
+// One versioned, readable header keeps the complete activity in its existing RLS-protected row.
+// A legacy note without a valid header is preserved verbatim and stays unscheduled.
+const stamp =
+  /^\[pilihin:agenda:1 (\d{4}-\d{2}-\d{2}) (\d{1,4}) (\d{1,4})\](?:\n|$)/;
+export function toActivity(row: Item): Activity {
+  const base = { id: row.id, title: row.title, completed: row.is_completed };
+  const note = row.notes ?? "";
+  const match = stamp.exec(note);
+  if (match) {
+    const schedule = {
+      date: match[1],
+      start: Number(match[2]),
+      end: Number(match[3]),
+    };
+    if (isSchedule(schedule))
+      return { ...base, note: note.slice(match[0].length), schedule };
+  }
+  return {
+    ...base,
+    note: note.replace(/^\[pilihin:agenda:1 -\]\n/, ""),
+    schedule: null,
+  };
+}
+export function toFields(input: ActivityInput): Omit<NewItemInput, "category"> {
+  const { schedule: s } = input;
+  const title = input.title.trim();
+  if (!title || title.length > 150)
+    throw new Error("Tulis nama kegiatan sepanjang 1 sampai 150 karakter.");
+  if (s && !isSchedule(s))
+    throw new Error("Cek tanggal serta jam mulai dan selesai.");
+  const note = input.note.trim();
+  if (!s)
+    return {
+      title,
+      notes:
+        (note.startsWith("[pilihin:agenda:1 ")
+          ? "[pilihin:agenda:1 -]\n" + note
+          : note) || null,
+    };
+  const minutes = s.end - s.start;
+  return {
+    title,
+    notes:
+      `[pilihin:agenda:1 ${s.date} ${s.start} ${s.end}]` +
+      (note ? "\n" + note : ""),
+    duration: minutes < 30 ? "singkat" : minutes <= 60 ? "sedang" : "lama",
+  };
+}
+
+// Only split at midnight for display. Both fragments always edit the same record.
+export function indexDays(activities: Activity[]) {
+  const days = new Map<string, Block[]>();
+  function add(date: string, block: Block) {
+    const blocks = days.get(date) ?? [];
+    blocks.push(block);
+    days.set(date, blocks);
+  }
+  for (const activity of activities) {
+    const s = activity.schedule;
+    if (!s) continue;
+    add(s.date, { start: s.start, end: Math.min(DAY, s.end), activity });
+    if (s.end > DAY)
+      add(shiftDay(s.date, 1), { start: 0, end: s.end - DAY, activity });
+  }
+  for (const blocks of days.values())
+    blocks.sort(
+      (a, b) =>
+        a.start - b.start ||
+        a.end - b.end ||
+        a.activity.title.localeCompare(b.activity.title, "id"),
+    );
+  return days;
+}
+export function overlaps(a: Interval, b: Interval) {
+  return a.start < b.end && a.end > b.start;
+}
+export function conflicts(
+  days: Map<string, Block[]>,
+  slot: Schedule,
+  exceptId?: string,
+) {
+  const found = new Map<string, Activity>();
+  function check(date: string, part: Interval) {
+    for (const block of days.get(date) ?? []) {
+      if (block.activity.id !== exceptId && overlaps(part, block))
+        found.set(block.activity.id, block.activity);
+    }
+  }
+  check(slot.date, slot);
+  if (slot.end > DAY)
+    check(shiftDay(slot.date, 1), { start: 0, end: slot.end - DAY });
+  return Array.from(found.values());
+}
+
+// Advance past the furthest end so that overlapping meetings never count twice.
+export function freeWindows(
+  blocks: readonly Interval[],
+  from = 0,
+  to = DAY,
+  min = 1,
+): Interval[] {
+  let cursor = from;
+  const result: Interval[] = [];
+  for (const block of [...blocks].sort((a, b) => a.start - b.start)) {
+    if (block.start >= to) break;
+    if (block.start - cursor >= min)
+      result.push({ start: cursor, end: block.start });
+    cursor = Math.max(cursor, block.end);
+  }
+  if (to - cursor >= min) result.push({ start: cursor, end: to });
+  return result;
+}
+export function occupiedMinutes(blocks: Interval[]) {
+  return (
+    DAY -
+    freeWindows(blocks).reduce((sum, slot) => sum + slot.end - slot.start, 0)
+  );
+}
+export function nextStart(blocks: Block[], from: number, length = 60) {
+  const start = Math.ceil(from / 15) * 15;
+  return (
+    freeWindows(blocks, start, DAY, length)[0]?.start ??
+    (start < DAY ? start : from)
+  );
+}
+
+export const periods = [
+  { name: "Pagi", start: 300, end: 720, defaultStart: 480 },
+  { name: "Siang", start: 720, end: 900, defaultStart: 720 },
+  { name: "Sore", start: 900, end: 1080, defaultStart: 960 },
+  { name: "Malam", start: 1080, end: DAY, defaultStart: 1140 },
+];
+export function partOfDay(time: number) {
+  const index = periods.findIndex((p) => p.start <= time && p.end > time);
+  return index < 0 ? 3 : index;
+}

@@ -1,37 +1,26 @@
-# TECH_MARK.md - Technical Architecture & Stack Specification
+# Pilihin · Arsitektur aplikasi jadwal
 
-**Project:** Pilihin (Personal Decision Maker)  
-**Version:** 1.0  
-**Architecture Style:** Serverless Full-Stack (Next.js + Supabase + Vercel)
+Pilihin memakai Next.js 16 dengan App Router, React 19 dan TypeScript. Tamu dan pengguna akun memakai antarmuka yang sama. Sumber data mengikuti mode yang dipilih.
 
----
+## Antarmuka dan logika jadwal
 
-## 1. Tech Stack (100% Free Tier)
+- `components/PilihinDashboard.tsx` mengatur navigasi Beranda, Kalender, Kegiatan, dan Waktu luang. Tampilan memakai Tailwind CSS 4, CSS khusus, ikon Lucide, dan huruf Plus Jakarta Sans.
+- `lib/planner.ts` mengelompokkan kegiatan per hari, mendeteksi jadwal yang bertabrakan, dan menghitung waktu luang. Kegiatan yang melewati tengah malam tetap disimpan sebagai satu entri.
+- Tanggal dan jam lokal disimpan pada baris pertama `notes`. Data lama tanpa penanda jadwal yang valid tetap terbaca sebagai kegiatan tanpa jadwal. Lihat [format data dan kebijakan akses](DATABASE.md).
 
-| Layer               | Technology                      | Version / Spec            | Alasan Pemilihan & Batas Free Tier                                                               |
-| :------------------ | :------------------------------ | :------------------------ | :----------------------------------------------------------------------------------------------- |
-| **Framework**       | Next.js (App Router)            | v14 / v15 (TypeScript)    | SSR + Client Components ringan, routing rapi, dan paling dipahami AI coding assistant.           |
-| **Styling & UI**    | Tailwind CSS + Lucide React     | v3.4+ / v4                | Utility-first CSS bikin styling mobile-first cepat tanpa file CSS terpisah yang numpuk.          |
-| **Backend & DB**    | Supabase (PostgreSQL)           | Managed Cloud             | Free tier mencakup 500 MB database & 50.000 MAU — jauh lebih dari cukup untuk pemakaian pribadi. |
-| **Authentication**  | Supabase Auth (`@supabase/ssr`) | Google OAuth + Email/Pass | Bawaan Supabase tanpa perlu setup backend auth manual; session otomatis sinkron via cookies.     |
-| **Hosting / CI-CD** | Vercel                          | Hobby Plan (Free)         | Auto-deploy setiap `git push`, SSL gratis, edge network cepat di HP maupun laptop.               |
+## Akses dan penyimpanan
 
----
+`middleware.ts` memeriksa sesi Supabase. Pengunjung yang membuka `/` tanpa sesi aktif diarahkan ke `/langsung`. Halaman `/login` menyediakan Google OAuth serta email dan kata sandi melalui Supabase Auth. Klien browser dan server terpisah di `lib/supabase/`.
 
-## 2. System Architecture & Data Flow
+`components/useActivities.ts` memilih penyimpanan dan memuat ulang data saat tab kembali aktif.
 
-```text
-[Mobile / Desktop Browser]
-       │
-       ├──► Next.js Middleware (Cek & refresh sesi Supabase Auth)
-       │
-       ├──► UI Components (Filter Panel, Randomizer Modal, Item List)
-       │         │
-       │         ▼
-       │    utils/randomizer.ts (Filter & Anti-Boredom Logic di Client)
-       │
-       └──► Supabase Client (@supabase/ssr)
-                 │
-                 ├──► Supabase Auth (Google OAuth / Email & Password)
-                 └──► PostgreSQL + Row Level Security (Filter otomatis by auth.uid())
-```
+| Mode | Penyimpanan | Pembaruan |
+| --- | --- | --- |
+| Tamu | `lib/local-items.ts` menyimpan kegiatan di `localStorage`. | Tab lain di browser dan alamat situs yang sama menerima perubahan melalui peristiwa `storage`. |
+| Akun | `lib/items.ts` mengakses tabel PostgreSQL `public.items` di Supabase. Row Level Security membatasi akses ke pemilik data. | Supabase Realtime memberi tahu aplikasi saat data akun berubah. |
+
+Masuk ke akun tidak memindahkan jadwal tamu.
+
+## Cloudflare Workers
+
+`vite.config.ts` menghubungkan vinext dengan plugin Cloudflare untuk Vite. `cloudflare.config.ts` menetapkan Worker `pilihin` dan aset statisnya. Gunakan `npm run build:vinext` untuk menyiapkan versi Cloudflare. Lihat [panduan pengembangan dan rilis](README.md) untuk konfigurasi Supabase dan langkah penerbitan.

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 async function DashboardDataLoader() {
   if (!getSupabaseConfig().isConfigured) {
-    redirect("/login?config=missing");
+    redirect("/langsung");
   }
 
   const supabase = await createClient();
@@ -16,10 +16,26 @@ async function DashboardDataLoader() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/langsung");
   }
 
-  const initialItems = await fetchItems(supabase);
+  let initialItems;
+  try {
+    initialItems = await fetchItems(supabase);
+  } catch {
+    return (
+      <main className="loading">
+        <div role="alert" className="text-center">
+          <p>Jadwal belum bisa dimuat. Cek koneksi kamu.</p>
+          <form action="/" method="get">
+            <button type="submit" className="btn light mt-4">
+              Coba lagi
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <PilihinDashboard
@@ -32,12 +48,8 @@ async function DashboardDataLoader() {
 
 function DashboardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <div className="mb-6 h-14 w-full animate-pulse rounded-2xl bg-stone-200 dark:bg-zinc-900" />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-        <div className="h-96 animate-pulse rounded-2xl bg-stone-200 dark:bg-zinc-900 md:col-span-5" />
-        <div className="h-96 animate-pulse rounded-2xl bg-stone-200 dark:bg-zinc-900 md:col-span-7" />
-      </div>
+    <div role="status" className="loading">
+      Menyiapkan jadwal...
     </div>
   );
 }

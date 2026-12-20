@@ -18,12 +18,10 @@ function resolveClient(client?: AppSupabaseClient): AppSupabaseClient {
 function normalizeTitle(rawTitle: string): string {
   const trimmed = rawTitle.trim();
   if (!trimmed) {
-    throw new Error("Nama pilihannya nggak boleh kosong ya.");
+    throw new Error("Nama kegiatan nggak boleh kosong ya.");
   }
   if (trimmed.length > MAX_TITLE_LENGTH) {
-    throw new Error(
-      `Nama pilihan maksimal ${MAX_TITLE_LENGTH} karakter ya.`
-    );
+    throw new Error(`Nama kegiatan maksimal ${MAX_TITLE_LENGTH} karakter ya.`);
   }
   return trimmed;
 }
@@ -46,7 +44,7 @@ function assertItemId(id: string): string {
 
 function throwFormattedItemError(
   error: { code?: string; message?: string },
-  fallbackMessage: string
+  fallbackMessage: string,
 ): never {
   const code = error.code ?? "";
   const message = (error.message ?? "").toLowerCase();
@@ -55,7 +53,7 @@ function throwFormattedItemError(
     throw new Error("Kamu nggak punya akses untuk mengubah data ini.");
   }
   if (code === "23514") {
-    throw new Error("Format data pilihan belum sesuai aturan.");
+    throw new Error("Format data kegiatan belum sesuai aturan.");
   }
   if (message.includes("jwt") || message.includes("not authenticated")) {
     throw new Error("Sesi login kamu sudah habis. Yuk masuk ulang dulu.");
@@ -70,16 +68,19 @@ function throwFormattedItemError(
 export async function fetchItems(client?: AppSupabaseClient): Promise<Item[]> {
   const supabase = resolveClient(client);
 
-  const { data, error } = await supabase
-    .from("items")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    throwFormattedItemError(error, "Gagal mengambil daftar pilihanmu.");
+  const rows: Item[] = [];
+  const batchSize = 500;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("items")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(rows.length, rows.length + batchSize - 1);
+    if (error) throwFormattedItemError(error, "Jadwal belum bisa dimuat.");
+    rows.push(...data);
+    if (data.length < batchSize) return rows;
   }
-
-  return data ?? [];
 }
 
 /**
@@ -87,7 +88,7 @@ export async function fetchItems(client?: AppSupabaseClient): Promise<Item[]> {
  */
 export async function createItem(
   input: NewItemInput,
-  client?: AppSupabaseClient
+  client?: AppSupabaseClient,
 ): Promise<Item> {
   const supabase = resolveClient(client);
   const title = normalizeTitle(input.title);
@@ -118,7 +119,7 @@ export async function createItem(
     .single();
 
   if (error || !data) {
-    throwFormattedItemError(error ?? {}, "Gagal menyimpan pilihan baru.");
+    throwFormattedItemError(error ?? {}, "Gagal menyimpan kegiatan baru.");
   }
 
   return data;
@@ -130,7 +131,7 @@ export async function createItem(
 export async function updateItem(
   id: string,
   input: UpdateItemInput,
-  client?: AppSupabaseClient
+  client?: AppSupabaseClient,
 ): Promise<Item> {
   const supabase = resolveClient(client);
   const itemId = assertItemId(id);
@@ -171,7 +172,7 @@ export async function updateItem(
     .single();
 
   if (error || !data) {
-    throwFormattedItemError(error ?? {}, "Gagal memperbarui pilihan.");
+    throwFormattedItemError(error ?? {}, "Gagal memperbarui kegiatan.");
   }
 
   return data;
@@ -183,7 +184,7 @@ export async function updateItem(
 export async function toggleItemCompletion(
   id: string,
   isCompleted: boolean,
-  client?: AppSupabaseClient
+  client?: AppSupabaseClient,
 ): Promise<Item> {
   const supabase = resolveClient(client);
   const itemId = assertItemId(id);
@@ -203,46 +204,23 @@ export async function toggleItemCompletion(
 }
 
 /**
- * Mencatat waktu terakhir dipilih (last_picked_at = now) saat user klik "Gas Ini!"
- * tanpa mengubah status is_completed.
- */
-export async function markItemPicked(
-  id: string,
-  client?: AppSupabaseClient
-): Promise<Item> {
-  const supabase = resolveClient(client);
-  const itemId = assertItemId(id);
-
-  const { data, error } = await supabase
-    .from("items")
-    .update({ last_picked_at: new Date().toISOString() })
-    .eq("id", itemId)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    throwFormattedItemError(
-      error ?? {},
-      "Gagal mencatat pilihan yang baru dipilih."
-    );
-  }
-
-  return data;
-}
-
-/**
  * Menghapus item berdasarkan id.
  */
 export async function deleteItem(
   id: string,
-  client?: AppSupabaseClient
+  client?: AppSupabaseClient,
 ): Promise<void> {
   const supabase = resolveClient(client);
   const itemId = assertItemId(id);
 
-  const { error } = await supabase.from("items").delete().eq("id", itemId);
+  const { error } = await supabase
+    .from("items")
+    .delete()
+    .eq("id", itemId)
+    .select("id")
+    .single();
 
   if (error) {
-    throwFormattedItemError(error, "Gagal menghapus pilihan.");
+    throwFormattedItemError(error, "Gagal menghapus kegiatan.");
   }
 }

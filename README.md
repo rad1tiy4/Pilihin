@@ -1,75 +1,48 @@
 # Pilihin
 
-Aplikasi web pribadi buat ngilangin capek mikir (_decision fatigue_) saat milih aktivitas sehari-hari. Atur kondisi saat itu (sisa uang, waktu luang, tingkat energi, dan cuaca), lalu biarkan sistem ngacak pilihan dari daftarmu sendiri—sinkron otomatis antara laptop dan HP.
+Pilihin membantu kamu menyusun jadwal harian di HP dan laptop. Buka **Kalender**, pilih tanggal, lalu tekan **Tambah kegiatan**. Kalau belum tahu jamnya, matikan **Jadwalkan kegiatan** dan simpan dulu. Nanti kamu bisa mencarinya di **Kegiatan**.
 
----
+**Beranda** menampilkan agenda hari ini. **Waktu luang** membantu menemukan jeda yang cukup untuk kegiatan baru. Misalnya, pilih durasi minimal 30 menit dan ketuk salah satu jeda untuk mengisi jam mulai dan selesai.
 
-## Fitur Utama
+## Pilih tempat menyimpan jadwal
 
-- **4 Kategori Tetap:** `Makanan`, `Tontonan`, `Tugas`, dan `Main Game`.
-- **Filter Kontekstual:** Saring pilihan berdasarkan **Sisa Uang**, **Sisa Waktu**, **Energi**, dan **Cuaca**.
-- **Smart Randomizer:**
-  - **Anti-Bosen:** Otomatis nurunin peluang item yang baru dipilih dalam 24 jam terakhir.
-  - **Reroll Tanpa Duplikat:** Tombol _Acak Ulang_ nggak bakal ngulang opsi yang barusan ditolak selama kandidat lain masih ada.
-- **Kontrol Status Manual:** Item yang kepilih nggak otomatis hilang; kamu bisa tandai selesai secara manual kapan saja.
-- **Multi-Device Sync:** Login pakai akun **Google** atau **Email & Password**, data langsung nyambung di semua perangkat.
+| Mode | Cara pakai | Lokasi penyimpanan |
+| --- | --- | --- |
+| Tamu | Buka `/langsung` tanpa mendaftar. | Di browser dan alamat situs yang sama. Menghapus data situs juga menghapus jadwal tamu. |
+| Akun | Masuk di `/login` dengan Google atau email dan kata sandi. | Di Supabase. Gunakan akun yang sama di HP dan laptop untuk menyinkronkan jadwal. |
 
----
+**Jadwal tamu dan akun terpisah.** Masuk ke akun tidak memindahkan kegiatan tamu. Jika konfirmasi email diperlukan dan pesannya belum diterima, pilih **Kirim ulang email konfirmasi**, gunakan Google, atau lanjutkan sebagai tamu.
 
-## Tech Stack
+## Pengembangan
 
-- **Framework:** Next.js (App Router, TypeScript)
-- **Styling & Icons:** Tailwind CSS, Lucide React
-- **Database & Auth:** Supabase (PostgreSQL + Row Level Security)
-- **Deployment:** Vercel
+Proyek memakai Next.js App Router, TypeScript, Tailwind CSS dan Lucide. Mode tamu bisa berjalan tanpa konfigurasi Supabase.
 
----
-
-## Cara Jalanin di Lokal
-
-### 1. Install Dependencies
-
-```bash
-npm install
-```
-
-### 2. Setup Database & Auth di Supabase
-
-1. Buat project baru di [Supabase](https://supabase.com).
-2. Buka **SQL Editor**, lalu jalankan query pembuatan tabel `items` dan RLS policies yang ada di `DATABASE.md`.
-3. Masuk ke **Authentication > Providers**, lalu aktifkan **Email** dan **Google** (masukkan Client ID & Secret dari Google Cloud Console).
-
-### 3. Konfigurasi Environment Variables
-
-Buat file `.env.local` di root folder proyek dan isi dengan kredensial Supabase-mu:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-### 4. Jalankan Development Server
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-Buka `http://localhost:3000` di browser.
+Server Next.js berjalan di [port 3000](http://localhost:3000). Untuk pengembangan dengan vinext di [port 3001](http://localhost:3001), jalankan `npm run dev:vinext`.
 
----
+### Mengaktifkan akun
 
-## Deploy & Setup Custom Domain
+1. Untuk proyek Supabase baru, jalankan SQL tabel dan kebijakan akses di [DATABASE.md](DATABASE.md). Jika tabel lama sudah ada, periksa skema dan kebijakannya dulu. Jadwal memakai kolom `notes` yang sudah ada.
+2. Salin `.env.local.example` ke `.env.local`. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Jangan masukkan kunci `service_role` ke variabel publik.
+3. Aktifkan penyedia Email dan Google di Supabase Auth. Untuk Google, daftarkan URL callback yang diberikan Supabase di klien OAuth Google, lalu isi ID dan rahasia klien di Supabase.
+4. Atur **Site URL** ke alamat produksi. Tambahkan alamat aplikasi yang diakhiri `/auth/callback` ke **Redirect URLs**, termasuk untuk setiap server pengembangan yang dipakai.
+5. Tambahkan `public.items` ke publikasi `supabase_realtime` untuk menerima pembaruan antarsesi.
 
-1. **Vercel:** Push repo ke GitHub, import ke Vercel, lalu masukkan kedua environment variables di atas. Masuk ke **Settings > Domains**, tambahkan domainmu, lalu pasang DNS record (**A Record** / **CNAME**) di penyedia domain.
-2. **Supabase Auth:** Masuk ke **Authentication > URL Configuration**, ubah **Site URL** menjadi `https://domainmu.com` dan tambahkan `https://domainmu.com/auth/callback` ke **Redirect URLs**.
-3. **Google Cloud Console:** Di pengaturan OAuth 2.0 Client ID, tambahkan `https://domainmu.com` pada **Authorized JavaScript origins**.
+### Rilis ke Cloudflare Workers
 
----
+Target rilis adalah Worker `pilihin` di [pilihin.raditiaradtia853.workers.dev](https://pilihin.raditiaradtia853.workers.dev). Periksa `cloudflare.config.ts`, akun Cloudflare yang aktif, dan kedua variabel publik Supabase sebelum membangun versi produksi.
 
-## Dokumentasi Proyek
+```sh
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run build:vinext
+```
 
-- `AGENTS.md` — Aturan main, struktur folder, dan konvensi kode untuk AI coding assistant.
-- `PRD.md` — Spesifikasi fitur, alur pengguna, dan kebutuhan produk.
-- `DATABASE.md` — Skema tabel PostgreSQL, query RLS, dan tipe data TypeScript.
-- `TECH_STACK.md` — Daftar teknologi yang digunakan.
-- `TASK.md` — Checklist tahapan pengerjaan proyek.
+Setelah pemeriksaan berhasil, jalankan `npm run deploy:vinext` untuk menerbitkan ke Worker. Periksa kembali alur tamu dan akun di domain produksi menggunakan [daftar pemeriksaan rilis](TASK.md).
+
+Lihat juga [aturan penjadwalan](PRD.md) dan [panduan antarmuka](DESIGN.md).

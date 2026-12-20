@@ -1,13 +1,26 @@
-# DATABASE.md - Database Schema & Security Specification (Pilihin)
+# Pilihin · Penyimpanan jadwal
 
-**DBMS:** PostgreSQL (Managed via Supabase)  
-**Security Model:** Row Level Security (RLS) enforced per `auth.uid()`
+**Mode tamu** menyimpan daftar kegiatan di `localStorage` dengan kunci `pilihin:guest:v1` pada alamat situs dan profil browser yang digunakan. Menghapus data situs akan menghapus daftar ini. Masuk ke akun tidak memindahkan data tamu ke Supabase.
 
----
+**Mode akun** memakai tabel PostgreSQL `public.items` di Supabase. Setiap kegiatan terkait dengan satu pengguna melalui `user_id`. Menghapus pengguna dari `auth.users` juga menghapus kegiatan miliknya.
 
-## 1. Entity Relationship Overview
+## Format jadwal dan data lama
 
-Aplikasi ini menggunakan skema single-table (`public.items`) yang terhubung langsung ke tabel autentikasi bawaan Supabase (`auth.users`). Setiap baris data terisolasi secara ketat milik satu pengguna.
+Kedua mode memakai format yang sama. Fungsi `toFields` dan `toActivity` di `lib/planner.ts` menyimpan dan membaca jadwal pada baris pertama `notes`. Skema lama bisa dipakai tanpa menambah kolom. Contoh berikut menunjukkan kegiatan pada 20 Desember 2026 pukul 23.30–00.30 beserta catatan pengguna.
+
+```text
+[pilihin:agenda:1 2026-12-20 1410 1470]
+Siapkan bahan presentasi
+```
+
+Dua angka terakhir menyatakan menit mulai dan selesai sejak tengah malam pada tanggal kegiatan. Nilai 1440 berarti tepat tengah malam berikutnya. Jam mengikuti waktu lokal dan tidak dikonversi ke UTC. Kalender dapat membagi kegiatan ke dua tanggal sambil tetap menyimpan satu baris.
+
+- Catatan lama tanpa penanda jadwal yang valid tetap terbaca sebagai kegiatan tanpa jadwal. Status selesai berasal dari `is_completed`.
+- Untuk catatan tanpa jadwal yang dimulai dengan `[pilihin:agenda:1 `, aplikasi menambahkan baris `[pilihin:agenda:1 -]` agar isi catatan tidak dibaca sebagai jadwal. Baris tersebut dilepas saat dibaca.
+- Kegiatan baru memakai `category = 'tugas'`. Kategori lama tetap tersimpan. Kolom `duration` hanya mengelompokkan durasi. Jam persis diambil dari `notes`.
+- Kolom lama `budget`, `energy`, `weather` dan `last_picked_at` dipertahankan untuk kompatibilitas.
+
+## Relasi data akun
 
 ```text
 auth.users (Supabase Auth)
@@ -32,9 +45,9 @@ public.items
 
 ---
 
-## 2. SQL Schema & Indexes
+## Tabel dan indeks
 
-Jalankan query berikut di **Supabase Dashboard → SQL Editor** untuk membuat tabel `public.items` beserta index untuk query per-user dan operasi RLS:
+Pada proyek Supabase baru, jalankan kedua blok SQL di **SQL Editor** secara berurutan. Untuk proyek lama, periksa skema dan kebijakan yang sudah ada dahulu. Perintah `create policy` akan gagal jika nama kebijakan sudah dipakai.
 
 ```sql
 create table if not exists public.items (
@@ -64,9 +77,9 @@ create index if not exists items_user_category_completed_idx
 
 ---
 
-## 3. Row Level Security (RLS) Policies
+## Kebijakan akses per baris (RLS)
 
-Mengaktifkan RLS secara ketat agar setiap pengguna terautentikasi hanya bisa membaca, menambah, mengubah, dan menghapus datanya sendiri (`(select auth.uid()) = user_id`):
+Kebijakan berikut membatasi operasi baca, tambah, ubah, dan hapus ke pemilik baris. Pemeriksaan saat mengubah data juga mencegah perpindahan kepemilikan ke pengguna lain.
 
 ```sql
 alter table public.items enable row level security;

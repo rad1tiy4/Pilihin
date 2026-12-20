@@ -8,17 +8,6 @@ export type Energy = "low" | "normal" | "high";
 
 export type Weather = "cerah" | "hujan" | "bebas";
 
-export type ItemStatusFilter = "belum" | "selesai" | "semua";
-
-export interface FilterOptions {
-  category: Category;
-  budget: Budget | "semua";
-  duration: Duration | "semua";
-  energy: Energy | "semua";
-  weather: Weather | "semua";
-  avoidRecent?: boolean;
-}
-
 export type Item = {
   id: string;
   user_id: string;

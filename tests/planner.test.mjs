@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  AUTO_FILL_RECENT_WEIGHT,
   DAY,
+  activityWeight,
+  alignSlotStart,
+  buildAutoFillPlan,
   conflicts,
   datesFor,
   freeWindows,
@@ -15,6 +19,7 @@ import {
   moveMonth,
   nextStart,
   occupiedMinutes,
+  pickAutoFillActivity,
   scheduleLabel,
   shiftDay,
   timeLabel,
@@ -297,5 +302,87 @@ test("well-formed JSON with malformed guest rows is rejected without data loss",
       localItems.createItem({ title: "Baru", category: "tugas" }),
     );
     assert.equal(storage.getItem(localKey), original);
+  }
+});
+
+test("auto-fill picker only picks unscheduled unfinished tasks, respects reroll exclusions and 24h cooldown", () => {
+  const now = new Date("2026-12-31T12:00:00.000Z");
+  const recentIso = new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString();
+  const oldIso = new Date(now.getTime() - 30 * 60 * 60 * 1000).toISOString();
+
+  const a = entry("Baca buku", null);
+  const b = entry("Rapikan meja", null);
+  const done = { ...entry("Sudah beres", null), completed: true };
+  const scheduled = entry("Rapat", slot(600, 660));
+  const pickedMap = new Map([
+    [a.id, recentIso],
+    [b.id, oldIso],
+  ]);
+
+  assert.equal(activityWeight(a.id, pickedMap, now.getTime()), AUTO_FILL_RECENT_WEIGHT);
+  assert.equal(activityWeight(b.id, pickedMap, now.getTime()), 1);
+
+  const first = pickAutoFillActivity([a, b, done, scheduled], {
+    lastPickedById: pickedMap,
+    now,
+    randomFn: () => 0.5, // total weight 1.2 -> 0.6 >= 0.2 -> picks b
+  });
+  assert.equal(first.candidates.length, 2);
+  assert.equal(first.activity?.id, b.id);
+  assert.equal(first.resetCycle, false);
+
+  const reroll = pickAutoFillActivity([a, b, done, scheduled], {
+    excludeIds: [b.id],
+    lastPickedById: pickedMap,
+    now,
+    randomFn: () => 0.99,
+  });
+  assert.equal(reroll.activity?.id, a.id);
+  assert.equal(reroll.resetCycle, false);
+
+  const exhausted = pickAutoFillActivity([a, b], {
+    excludeIds: [a.id, b.id],
+    lastPickedById: pickedMap,
+    now,
+    randomFn: () => 0.01,
+  });
+  assert.equal(exhausted.resetCycle, true);
+  assert.ok(exhausted.activity);
+
+  const empty = pickAutoFillActivity([done, scheduled], { now });
+  assert.equal(empty.activity, null);
+  assert.equal(empty.candidates.length, 0);
+});
+
+test("auto-fill plan packs unscheduled tasks into free windows without overlaps and respects buffer", () => {
+  assert.equal(alignSlotStart({ start: 847, end: 900 }, 30), 850);
+  assert.equal(alignSlotStart({ start: 847, end: 877 }, 30), 847);
+
+  const tasks = [
+    entry("Latihan soal", null),
+    entry("Bersihin kamar", null),
+    entry("Nulis catatan", null),
+    entry("Sudah terjadwal", slot(640, 847)),
+  ];
+  const existing = indexDays([tasks[3]]);
+  const windows = freeWindows(existing.get(today) ?? [], 540, 900, 45);
+  // 540-640 (100 mnt -> 2 x 45m with 10m buffer) & 847-900 (53 mnt -> aligned 850-895)
+
+  const plan = buildAutoFillPlan(windows, tasks, {
+    date: today,
+    preferredDuration: 45,
+    bufferMinutes: 10,
+    randomFn: () => 0,
+  });
+
+  assert.equal(plan.length, 3);
+  assert.deepEqual(plan[0].schedule, { date: today, start: 540, end: 585 });
+  assert.deepEqual(plan[1].schedule, { date: today, start: 595, end: 640 });
+  assert.deepEqual(plan[2].schedule, { date: today, start: 850, end: 895 });
+
+  // Verify zero conflicts between planned schedules and existing busy blocks
+  for (const item of plan) {
+    assert.ok(isSchedule(item.schedule));
+    assert.deepEqual(conflicts(existing, item.schedule), []);
   }
 });

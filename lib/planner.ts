@@ -249,3 +249,160 @@ export function partOfDay(time: number) {
   const index = periods.findIndex((p) => p.start <= time && p.end > time);
   return index < 0 ? 3 : index;
 }
+
+export const AUTO_FILL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+export const AUTO_FILL_RECENT_WEIGHT = 0.2;
+
+export type AutoFillEntry = {
+  activity: Activity;
+  schedule: Schedule;
+  window: Interval;
+};
+
+export function alignSlotStart(
+  window: Interval,
+  duration: number,
+  step = 5,
+): number {
+  const rounded = Math.ceil(window.start / step) * step;
+  return rounded + duration <= window.end ? rounded : window.start;
+}
+
+export function activityWeight(
+  activityId: string,
+  lastPickedById?: ReadonlyMap<string, string | null>,
+  nowMs: number = Date.now(),
+): number {
+  const pickedIso = lastPickedById?.get(activityId);
+  if (!pickedIso) return 1;
+  const pickedMs = Date.parse(pickedIso);
+  if (Number.isNaN(pickedMs)) return 1;
+  return nowMs - pickedMs < AUTO_FILL_COOLDOWN_MS ? AUTO_FILL_RECENT_WEIGHT : 1;
+}
+
+function weightedSelect(
+  pool: readonly Activity[],
+  lastPickedById?: ReadonlyMap<string, string | null>,
+  nowMs: number = Date.now(),
+  randomFn: () => number = Math.random,
+): Activity | null {
+  if (!pool.length) return null;
+  if (pool.length === 1) return pool[0];
+  const weights = pool.map((a) => activityWeight(a.id, lastPickedById, nowMs));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  if (total <= 0) return pool[0];
+  const clamped = Math.min(Math.max(randomFn(), 0), 0.999999999999) * total;
+  let acc = 0;
+  for (let i = 0; i < pool.length; i++) {
+    acc += weights[i];
+    if (clamped < acc) return pool[i];
+  }
+  return pool[pool.length - 1];
+}
+
+/**
+ * Memilih 1 kegiatan dari daftar belum dijadwalkan untuk mengisi waktu luang.
+ * Menurunkan bobot item yang baru dipilih < 24 jam dan mengecualikan ID yang baru ditolak.
+ */
+export function pickAutoFillActivity(
+  activities: readonly Activity[],
+  options: {
+    excludeIds?: ReadonlySet<string> | readonly string[];
+    lastPickedById?: ReadonlyMap<string, string | null>;
+    now?: Date;
+    randomFn?: () => number;
+  } = {},
+): { activity: Activity | null; candidates: Activity[]; resetCycle: boolean } {
+  const candidates = activities.filter((a) => !a.completed && !a.schedule);
+  if (!candidates.length)
+    return { activity: null, candidates: [], resetCycle: false };
+
+  const excluded =
+    options.excludeIds instanceof Set
+      ? options.excludeIds
+      : new Set(options.excludeIds ?? []);
+  const fresh = candidates.filter((a) => !excluded.has(a.id));
+  const resetCycle = fresh.length === 0 && excluded.size > 0;
+  const pool = fresh.length > 0 ? fresh : candidates;
+  const nowMs = (options.now ?? new Date()).getTime();
+  const picked = weightedSelect(
+    pool,
+    options.lastPickedById,
+    nowMs,
+    options.randomFn,
+  );
+  return { activity: picked, candidates, resetCycle };
+}
+
+/**
+ * Menyusun rencana pengisian otomatis beberapa kegiatan belum dijadwalkan
+ * ke dalam jeda-jeda waktu luang tanpa bentrok, lengkap dengan jeda istirahat opsional.
+ */
+export function buildAutoFillPlan(
+  windows: readonly Interval[],
+  activities: readonly Activity[],
+  options: {
+    date: string;
+    preferredDuration: number;
+    bufferMinutes?: number;
+    maxItems?: number;
+    lastPickedById?: ReadonlyMap<string, string | null>;
+    now?: Date;
+    randomFn?: () => number;
+  },
+): AutoFillEntry[] {
+  const {
+    date,
+    preferredDuration,
+    bufferMinutes = 10,
+    maxItems = 8,
+    lastPickedById,
+    randomFn = Math.random,
+  } = options;
+  if (!validDay(date) || preferredDuration < 1) return [];
+
+  const remaining = activities.filter((a) => !a.completed && !a.schedule);
+  if (!remaining.length || !windows.length) return [];
+
+  const nowMs = (options.now ?? new Date()).getTime();
+  const ordered: Activity[] = [];
+  const pool = [...remaining];
+  while (pool.length > 0 && ordered.length < maxItems) {
+    const picked = weightedSelect(pool, lastPickedById, nowMs, randomFn);
+    if (!picked) break;
+    ordered.push(picked);
+    const idx = pool.findIndex((a) => a.id === picked.id);
+    if (idx >= 0) pool.splice(idx, 1);
+  }
+
+  const plan: AutoFillEntry[] = [];
+  const sortedWindows = [...windows]
+    .filter((w) => w.start >= 0 && w.end <= DAY && w.end > w.start)
+    .sort((a, b) => a.start - b.start);
+
+  let taskIndex = 0;
+  for (const win of sortedWindows) {
+    let cursor = win.start;
+    while (taskIndex < ordered.length) {
+      const available = win.end - cursor;
+      if (available < preferredDuration) break;
+      const start = alignSlotStart(
+        { start: cursor, end: win.end },
+        preferredDuration,
+      );
+      const end = Math.min(start + preferredDuration, win.end);
+      const schedule: Schedule = { date, start, end };
+      if (!isSchedule(schedule)) break;
+      plan.push({
+        activity: ordered[taskIndex],
+        schedule,
+        window: win,
+      });
+      taskIndex++;
+      cursor = end + Math.max(0, bufferMinutes);
+    }
+    if (taskIndex >= ordered.length) break;
+  }
+
+  return plan;
+}

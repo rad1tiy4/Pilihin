@@ -131,19 +131,86 @@ export function useActivities(initialItems: Item[], userId: string | null) {
   }
 
   const activities = useMemo(() => items.map(toActivity), [items]);
+  const lastPickedById = useMemo(
+    () => new Map(items.map((item) => [item.id, item.last_picked_at])),
+    [items],
+  );
+
+  async function saveMany(
+    entries: readonly {
+      input: ActivityInput;
+      id?: string;
+      markPicked?: boolean;
+    }[],
+  ) {
+    if (!entries.length) return;
+    if (writing.current)
+      throw new Error("Tunggu sebentar, perubahan masih disimpan.");
+    const prepared = entries.map((entry) => ({
+      ...entry,
+      fields: toFields(entry.input),
+    }));
+    writing.current = true;
+    revision.current++;
+    setBusy(true);
+    const updatedRows: Item[] = [];
+    try {
+      const nowIso = new Date().toISOString();
+      for (const entry of prepared) {
+        const fields = entry.markPicked
+          ? { ...entry.fields, last_picked_at: nowIso }
+          : entry.fields;
+        const row = entry.id
+          ? await storage.updateItem(entry.id, fields)
+          : await storage.createItem({ ...fields, category: "tugas" });
+        updatedRows.push(row);
+      }
+      setItems((previous) => {
+        const byId = new Map(updatedRows.map((row) => [row.id, row]));
+        const next = previous.map((item) => byId.get(item.id) ?? item);
+        for (const row of updatedRows) {
+          if (!previous.some((item) => item.id === row.id)) next.unshift(row);
+        }
+        return next;
+      });
+    } catch (error) {
+      if (updatedRows.length > 0) {
+        setItems((previous) => {
+          const byId = new Map(updatedRows.map((row) => [row.id, row]));
+          return previous.map((item) => byId.get(item.id) ?? item);
+        });
+      }
+      if (error instanceof Error && !/fetch|network/i.test(error.message))
+        throw error;
+      throw new Error("Perubahan belum tersimpan. Cek koneksi dan coba lagi.");
+    } finally {
+      writing.current = false;
+      setBusy(false);
+      if (refreshPending.current) {
+        refreshPending.current = false;
+        void refresh();
+      }
+    }
+  }
+
   return {
     activities,
+    lastPickedById,
     busy,
     loading,
     syncError,
     refresh,
-    save: (input: ActivityInput, id?: string) =>
+    save: (input: ActivityInput, id?: string, markPicked = false) =>
       write(async () => {
         const fields = toFields(input);
+        const payload = markPicked
+          ? { ...fields, last_picked_at: new Date().toISOString() }
+          : fields;
         return id
-          ? storage.updateItem(id, fields)
-          : storage.createItem({ ...fields, category: "tugas" });
+          ? storage.updateItem(id, payload)
+          : storage.createItem({ ...payload, category: "tugas" });
       }),
+    saveMany,
     toggle: (activity: Activity) =>
       write(async () =>
         storage.toggleItemCompletion(activity.id, !activity.completed),

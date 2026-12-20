@@ -1,16 +1,22 @@
 "use client";
 import { useState } from "react";
-import { useLiquidPill } from "./useLiquidPill";
 import {
   CalendarDays,
+  CalendarPlus,
   Clock3,
   Plus,
   ArrowRight,
   Timer,
   Coffee,
+  Dices,
+  Sparkles,
+  WandSparkles,
 } from "lucide-react";
 import {
+  type Activity,
+  type AutoFillEntry,
   type Block,
+  type Schedule,
   DAY,
   dateLabel,
   durationLabel,
@@ -23,21 +29,48 @@ import {
   validDay,
   shiftDay,
 } from "@/lib/planner";
+import { AutoFillPickDialog, AutoFillPlanDialog } from "./AutoFillDialog";
+import { useLiquidPill } from "./useLiquidPill";
 
 type Props = {
   date: string;
   now: Date;
   blocks: Block[];
+  untimed: Activity[];
+  lastPickedById: ReadonlyMap<string, string | null>;
+  busy: boolean;
   onSelect: (d: string) => void;
-  onAdd: (start: number, length: number) => void;
+  onAdd: (start?: number, length?: number, untimed?: boolean) => void;
+  onSchedulePicked: (activity: Activity, schedule: Schedule) => Promise<void>;
+  onApplyPlan: (entries: AutoFillEntry[]) => Promise<void>;
+  onEditPicked: (activity: Activity, schedule: Schedule) => void;
 };
-export function FreeTime({ date, now, blocks, onSelect, onAdd }: Props) {
+
+type AutoModal =
+  | { kind: "pick"; windowIndex: number }
+  | { kind: "plan" }
+  | null;
+
+export function FreeTime({
+  date,
+  now,
+  blocks,
+  untimed,
+  lastPickedById,
+  busy,
+  onSelect,
+  onAdd,
+  onSchedulePicked,
+  onApplyPlan,
+  onEditPicked,
+}: Props) {
   const today = localDay(now);
   const [min, setMin] = useState(30);
   const [start, setStart] = useState("06:00");
   const [end, setEnd] = useState("22:00");
   const [remaining, setRemaining] = useState(true);
   const [draftDate, setDraftDate] = useState<string | null>(null);
+  const [autoModal, setAutoModal] = useState<AutoModal>(null);
   const daySwitchRef = useLiquidPill<HTMLDivElement>(date);
   const from = minutesOf(start),
     to = end === "00:00" ? DAY : minutesOf(end);
@@ -57,7 +90,10 @@ export function FreeTime({ date, now, blocks, onSelect, onAdd }: Props) {
       <div className="page-title">
         <h1>Waktu luang</h1>
       </div>
-      <p className="muted">Cari waktu yang cukup panjang di sela kegiatanmu.</p>
+      <p className="muted">
+        Cari jeda kosong di sela kegiatanmu, atau biarkan Pilihin mengisinya
+        otomatis.
+      </p>
       <div className="availability">
         <div className="range-controls">
           <label>
@@ -160,34 +196,114 @@ export function FreeTime({ date, now, blocks, onSelect, onAdd }: Props) {
                   windows.reduce((acc, w) => acc + w.end - w.start, 0),
                 )}
               </p>
+
+              {/* Kartu Liquid Glass: Isi Waktu Luang Otomatis */}
+              <div className="autofill-banner">
+                <div className="autofill-banner-copy">
+                  <div className="autofill-banner-head">
+                    <span className="autofill-badge">
+                      <Sparkles size={14} />
+                      {untimed.length > 0
+                        ? `${untimed.length} belum dijadwalkan`
+                        : "Belum ada antrean"}
+                    </span>
+                  </div>
+                  <h3>
+                    {untimed.length > 0
+                      ? "Isi waktu luang otomatis"
+                      : "Simpan dulu ide kegiatanmu"}
+                  </h3>
+                  <p>
+                    {untimed.length > 0
+                      ? "Biar Pilihin memilihkan kegiatan dari daftar belum dijadwalkan dan langsung pasin ke jeda kosong."
+                      : "Tambahkan kegiatan tanpa jam terlebih dulu agar Pilihin bisa langsung memasukkannya ke jeda kosong."}
+                  </p>
+                </div>
+                <div className="autofill-banner-actions">
+                  {untimed.length > 0 ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn primary"
+                        disabled={busy}
+                        onClick={() =>
+                          setAutoModal({ kind: "pick", windowIndex: 0 })
+                        }
+                      >
+                        <Dices size={17} />
+                        Pilihin buat aku
+                      </button>
+                      {untimed.length >= 2 && (
+                        <button
+                          type="button"
+                          className="btn light"
+                          disabled={busy}
+                          onClick={() => setAutoModal({ kind: "plan" })}
+                        >
+                          <WandSparkles size={16} />
+                          Susun otomatis
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() => onAdd(undefined, undefined, true)}
+                    >
+                      <CalendarPlus size={17} />
+                      Simpan tanpa jadwal
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <div className="window-list">
-                {windows.map((w) => (
-                  <button
-                    className="time-window"
-                    key={w.start}
-                    onClick={() => onAdd(w.start, min)}
-                  >
-                    <span className="slot-icon">
-                      <Timer size={23} />
-                    </span>
-                    <span>
-                      <strong>
-                        {timeLabel(w.start)} – {timeLabel(w.end)}
-                      </strong>
-                      <span className="event-meta">
-                        {durationLabel(w.end - w.start)}
+                {windows.map((w, idx) => (
+                  <div className="time-window" key={w.start}>
+                    <button
+                      type="button"
+                      className="time-window-main"
+                      onClick={() => onAdd(w.start, min)}
+                    >
+                      <span className="slot-icon">
+                        <Timer size={23} />
                       </span>
-                    </span>
-                    <span className="ml-auto inline-flex items-center gap-2 font-bold">
-                      <Plus size={17} />
-                      <span className="hidden sm:inline">Jadwalkan</span>
-                    </span>
-                  </button>
+                      <span className="window-copy">
+                        <strong>
+                          {timeLabel(w.start)} – {timeLabel(w.end)}
+                        </strong>
+                        <span className="event-meta">
+                          {durationLabel(w.end - w.start)}
+                        </span>
+                      </span>
+                      <span className="window-manual">
+                        <Plus size={16} />
+                        <span>Manual</span>
+                      </span>
+                    </button>
+                    {untimed.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn light time-window-pick"
+                        disabled={busy}
+                        aria-label={`Pilihin kegiatan untuk ${timeLabel(w.start)} sampai ${timeLabel(w.end)}`}
+                        onClick={() =>
+                          setAutoModal({ kind: "pick", windowIndex: idx })
+                        }
+                      >
+                        <Dices size={16} />
+                        <span>Pilihin</span>
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
               <p className="helper mt-3">
-                Pilih waktu untuk mengisi {durationLabel(min)} pertama. Jamnya
-                bisa kamu ubah.
+                Ketuk jeda untuk isi manual ({durationLabel(min)} pertama), atau
+                tekan <strong>Pilihin</strong> untuk isi otomatis dari daftar
+                kegiatanmu.
               </p>
             </>
           ) : valid ? (
@@ -239,6 +355,43 @@ export function FreeTime({ date, now, blocks, onSelect, onAdd }: Props) {
           </div>
         </div>
       </div>
+
+      {autoModal?.kind === "pick" && windows.length > 0 && untimed.length > 0 && (
+        <AutoFillPickDialog
+          date={date}
+          windows={windows}
+          initialWindowIndex={autoModal.windowIndex}
+          defaultDuration={min}
+          untimed={untimed}
+          lastPickedById={lastPickedById}
+          busy={busy}
+          onClose={() => setAutoModal(null)}
+          onConfirm={async (activity, schedule) => {
+            await onSchedulePicked(activity, schedule);
+            setAutoModal(null);
+          }}
+          onEditDetail={(activity, schedule) => {
+            setAutoModal(null);
+            onEditPicked(activity, schedule);
+          }}
+        />
+      )}
+
+      {autoModal?.kind === "plan" && windows.length > 0 && untimed.length > 0 && (
+        <AutoFillPlanDialog
+          date={date}
+          windows={windows}
+          defaultDuration={min}
+          untimed={untimed}
+          lastPickedById={lastPickedById}
+          busy={busy}
+          onClose={() => setAutoModal(null)}
+          onApply={async (entries) => {
+            await onApplyPlan(entries);
+            setAutoModal(null);
+          }}
+        />
+      )}
     </section>
   );
 }

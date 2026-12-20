@@ -313,7 +313,7 @@ html:has(dialog[open]) {
   align-items: center;
   gap: 12px;
   border-radius: 18px;
-  max-width: min(420px, 94vw);
+  max-width: min(470px, 94vw);
   width: max-content;
   padding: 6px 8px 6px 17px;
   box-shadow:
@@ -324,8 +324,217 @@ html:has(dialog[open]) {
   animation: toast-rise 260ms var(--liquid-spring) both;
   z-index: 20;
 }
+.toast-action {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 18%);
+  border: 1px solid rgb(255 255 255 / 28%);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.toast-action:hover {
+  background: rgb(255 255 255 / 28%);
+}
 .toast .icon-button:hover {
   background: #ffffff20;
+}
+
+/* Auto-Fill Liquid Glass Modal */
+.autofill-body {
+  display: grid;
+  gap: 16px;
+}
+.autofill-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 146px;
+  padding: 20px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      85% 95% at 50% 0%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 72%
+    ),
+    var(--glass-soft);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: var(--glass-rim);
+  transition:
+    transform 240ms var(--liquid-spring),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+.autofill-stage[data-phase="pop"] {
+  transform: scale(1.035);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-border));
+  box-shadow:
+    var(--glass-rim),
+    0 12px 30px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.autofill-stage[data-phase="revealed"] {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-border));
+}
+.autofill-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.autofill-title {
+  font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+  line-height: 1.3;
+  letter-spacing: -0.028em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.autofill-stage[data-phase="shuffling"] .autofill-title {
+  color: var(--muted);
+}
+.autofill-note {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 38ch;
+  overflow-wrap: anywhere;
+}
+.autofill-slot-card,
+.autofill-controls {
+  display: grid;
+  gap: 13px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: var(--glass-rim);
+}
+.autofill-slot-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.autofill-slot-summary svg {
+  color: var(--accent);
+}
+.autofill-slot-summary strong {
+  display: block;
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+.autofill-slot-summary span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.autofill-field {
+  font-size: 0.8rem;
+}
+.autofill-duration {
+  display: grid;
+  gap: 7px;
+}
+.autofill-label {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.autofill-duration .inline-options {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.autofill-duration .inline-options button {
+  flex: 1 1 auto;
+}
+.autofill-plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.autofill-plan-item {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border-subtle);
+  box-shadow: var(--glass-rim);
+}
+.autofill-plan-item:hover {
+  background: var(--glass-tint);
+}
+.autofill-plan-list li.is-muted .autofill-plan-item {
+  opacity: 0.56;
+}
+.plan-check {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1.5px solid var(--hint);
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.autofill-plan-item[aria-checked="true"] .plan-check {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--button) 82%, #50b8c0),
+    var(--button)
+  );
+  border-color: var(--button);
+}
+.plan-info {
+  min-width: 0;
+  flex: 1;
+}
+.plan-info strong,
+.plan-note {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-info strong {
+  font-size: 0.9rem;
+}
+.plan-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.plan-time {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--glass-tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.autofill-actions {
+  margin-top: 4px;
+  gap: 8px;
 }
 @keyframes reveal {
   from {
@@ -632,6 +841,15 @@ html:has(dialog[open]) {
   }
   .time-fields input:not([type="checkbox"]) {
     padding-inline: 5px;
+  }
+  .autofill-actions {
+    gap: 6px;
+  }
+  .autofill-actions .grow {
+    display: none;
+  }
+  .autofill-actions .btn {
+    flex: 1 1 120px;
   }
   .login-art {
     height: 128px;

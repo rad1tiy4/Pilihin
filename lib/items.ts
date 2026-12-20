@@ -159,6 +159,9 @@ export async function updateItem(
   if (input.weather !== undefined) {
     updates.weather = input.weather;
   }
+  if (input.last_picked_at !== undefined) {
+    updates.last_picked_at = input.last_picked_at;
+  }
 
   if (Object.keys(updates).length === 0) {
     throw new Error("Nggak ada perubahan yang disimpan.");

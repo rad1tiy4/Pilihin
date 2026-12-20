@@ -41,6 +41,7 @@ export interface UpdateItemInput {
   duration?: Duration;
   energy?: Energy;
   weather?: Weather;
+  last_picked_at?: string | null;
 }
 
 export type Database = {

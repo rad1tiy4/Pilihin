@@ -25,16 +25,22 @@ import {
   Check,
   X,
   CalendarPlus,
+  Dices,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Item } from "@/types/database";
 import {
+  dateLabel,
   indexDays,
   localDay,
   nextStart,
   shiftDay,
+  timeLabel,
   validDay,
+  type Activity,
   type ActivityInput,
+  type AutoFillEntry,
+  type Schedule,
 } from "@/lib/planner";
 import { Brand, ThemeButton } from "./Brand";
 import { useActivities } from "./useActivities";
@@ -115,9 +121,11 @@ function Planner({
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState<"help" | "account" | null>(null);
   const [editor, setEditor] = useState<Draft | null>(null);
-  const [toast, setToast] = useState<{ text: string; failed: boolean } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    text: string;
+    failed: boolean;
+    action?: { label: string; onClick: () => void };
+  } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const days = useMemo(() => indexDays(activities), [activities]);
   const blocks = days.get(date) ?? [];
@@ -138,12 +146,17 @@ function Planner({
   function select(d: string) {
     setSelected(d === today ? null : d);
   }
-  function notify(text: string, failed = false) {
-    setToast({ text, failed });
+  function notify(
+    text: string,
+    failed = false,
+    action?: { label: string; onClick: () => void },
+  ) {
+    setToast({ text, failed, action });
   }
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), toast.failed ? 6000 : 3000);
+    const durationMs = toast.failed ? 6000 : toast.action ? 5200 : 3000;
+    const timer = setTimeout(() => setToast(null), durationMs);
     return () => clearTimeout(timer);
   }, [toast]);
   function openSearch() {
@@ -231,11 +244,66 @@ function Planner({
       select(input.schedule.date);
       setFilter(0);
       if (view === "luang") location.hash = "beranda";
-    } else {
+    } else if (view !== "luang") {
       setFilter(editor?.activity?.completed ? 3 : 2);
       location.hash = "kegiatan";
     }
     notify(id ? "Perubahan tersimpan." : "Kegiatan ditambahkan.");
+  }
+  async function schedulePicked(activity: Activity, schedule: Schedule) {
+    await store.save(
+      { title: activity.title, note: activity.note, schedule },
+      activity.id,
+      true,
+    );
+    select(schedule.date);
+    notify(
+      `“${activity.title}” masuk jadwal ${timeLabel(schedule.start)}–${timeLabel(schedule.end)}.`,
+      false,
+      {
+        label: "Lihat Beranda",
+        onClick: () => {
+          select(schedule.date);
+          location.hash = "beranda";
+          setToast(null);
+        },
+      },
+    );
+  }
+  async function applyAutoPlan(entries: AutoFillEntry[]) {
+    if (!entries.length) return;
+    await store.saveMany(
+      entries.map((entry) => ({
+        id: entry.activity.id,
+        input: {
+          title: entry.activity.title,
+          note: entry.activity.note,
+          schedule: entry.schedule,
+        },
+        markPicked: true,
+      })),
+    );
+    const targetDate = entries[0].schedule.date;
+    select(targetDate);
+    notify(
+      `${entries.length} kegiatan masuk jadwal ${dateLabel(targetDate, "brief")}.`,
+      false,
+      {
+        label: "Lihat Beranda",
+        onClick: () => {
+          select(targetDate);
+          location.hash = "beranda";
+          setToast(null);
+        },
+      },
+    );
+  }
+  function editPicked(activity: Activity, schedule: Schedule) {
+    setEditor({
+      activity,
+      slot: schedule,
+      untimed: false,
+    });
   }
   async function signOut() {
     setLeaving(true);
@@ -356,18 +424,24 @@ function Planner({
               <div className="day-column">
                 <Agenda {...agenda} />
                 {untimed.length > 0 && (
-                  <a
-                    className="unscheduled-link"
-                    href="#kegiatan"
-                    onClick={() => {
-                      setFilter(2);
-                      setSearch("");
-                    }}
-                  >
-                    <CalendarPlus size={19} />
-                    {untimed.length} kegiatan belum dijadwalkan
-                    <ArrowRight size={18} />
-                  </a>
+                  <div className="unscheduled-bar">
+                    <a
+                      className="unscheduled-link"
+                      href="#kegiatan"
+                      onClick={() => {
+                        setFilter(2);
+                        setSearch("");
+                      }}
+                    >
+                      <CalendarPlus size={19} />
+                      <span>{untimed.length} belum dijadwalkan</span>
+                      <ArrowRight size={18} />
+                    </a>
+                    <a className="btn light unscheduled-autofill" href="#luang">
+                      <Dices size={17} />
+                      Isi waktu luang
+                    </a>
+                  </div>
                 )}
               </div>
               <MiniMonth {...calendar} />
@@ -395,8 +469,14 @@ function Planner({
             date={date}
             now={now}
             blocks={blocks}
+            untimed={untimed}
+            lastPickedById={store.lastPickedById}
+            busy={busy}
             onSelect={select}
             onAdd={actions.onAdd}
+            onSchedulePicked={schedulePicked}
+            onApplyPlan={applyAutoPlan}
+            onEditPicked={editPicked}
           />
         )}
         </div>
@@ -489,6 +569,15 @@ function Planner({
         <div className="toast" role="status">
           {!toast.failed && <Check size={20} />}
           <span>{toast.text}</span>
+          {toast.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={toast.action.onClick}
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button
             className="icon-button"
             aria-label="Tutup notifikasi"

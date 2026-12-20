@@ -934,11 +934,18 @@
 .event-details > svg {
   color: var(--hint);
 }
-.unscheduled-link {
+.unscheduled-bar {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: 10px;
   margin-top: 14px;
+}
+.unscheduled-link {
+  display: flex;
+  flex: 1 1 210px;
+  align-items: center;
+  gap: 10px;
   min-height: 48px;
   border-radius: 15px;
   background: var(--glass-soft);
@@ -956,6 +963,12 @@
 }
 .unscheduled-link:hover {
   background: var(--glass-tint);
+}
+.unscheduled-autofill {
+  min-height: 48px;
+  border-radius: 15px;
+  padding-inline: 16px;
+  color: var(--accent);
 }
 .empty {
   display: flex;
@@ -1218,6 +1231,80 @@
 .range-controls .segmented button {
   flex: 1;
 }
+/* Auto-Fill Free Time Liquid Glass Card & Rows */
+.autofill-banner {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      80% 100% at 100% 0%,
+      color-mix(in srgb, var(--peach) 34%, transparent) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--glass-tint) 92%, #ffffff),
+      var(--glass-soft)
+    );
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--glass-border));
+  box-shadow:
+    var(--glass-rim),
+    0 12px 28px rgb(16 64 74 / 10%);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dark .autofill-banner {
+  background:
+    radial-gradient(
+      80% 100% at 100% 0%,
+      rgb(246 207 182 / 14%) 0%,
+      transparent 60%
+    ),
+    linear-gradient(
+      145deg,
+      rgb(54 106 116 / 54%),
+      rgb(32 68 78 / 58%)
+    );
+}
+.autofill-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.autofill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--glass-surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--glass-border-subtle));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+.autofill-banner h3 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.autofill-banner p {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.autofill-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .window-list {
   margin-top: 14px;
 }
@@ -1225,21 +1312,56 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  text-align: left;
-  padding: 16px 10px;
-  border-radius: 15px;
+  gap: 8px;
+  padding: 6px 4px;
+  border-radius: 16px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   color: var(--ink);
+  transition: background-color 0.18s, box-shadow 0.2s;
+}
+.time-window:last-child {
+  border-bottom-color: transparent;
 }
 .time-window:hover {
   background: var(--glass-soft);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%);
 }
-.time-window span:last-child {
-  font-size: 0.84rem;
+.time-window-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 8px 6px;
+  border-radius: 13px;
 }
-.time-window .ml-auto {
+.window-copy {
+  min-width: 0;
+  flex: 1;
+}
+.window-copy strong,
+.window-copy .event-meta {
+  display: block;
+}
+.window-manual {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.time-window-main:hover .window-manual {
+  color: var(--accent);
+}
+.time-window-pick {
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-size: 0.8rem;
   color: var(--accent);
 }
 .reserved {
@@ -1527,7 +1649,18 @@
     gap: 10px;
   }
   .time-window {
-    padding: 14px 6px;
+    padding: 6px 2px;
+    gap: 6px;
+  }
+  .time-window-main {
+    gap: 10px;
+    padding: 6px 4px;
+  }
+  .window-manual span {
+    display: none;
+  }
+  .autofill-banner {
+    padding: 15px;
   }
   .calendar-tools h2 {
     flex: 1;
@@ -1626,7 +1759,14 @@
     gap: 10px;
   }
   .time-window {
-    gap: 9px;
+    gap: 4px;
+  }
+  .time-window-pick {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+  .autofill-banner-actions .btn {
+    flex: 1 1 135px;
   }
   .calendar-tools .segmented {
     margin-left: 0;

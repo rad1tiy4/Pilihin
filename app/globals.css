@@ -944,6 +944,7 @@ h3 {
   .dialog,
   .toast,
   .clock-link,
+  .autofill-banner,
   .signin {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

@@ -11,14 +11,19 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  IDEA_VIBES,
   alignSlotStart,
   buildAutoFillPlan,
   dateLabel,
   durationLabel,
+  partOfDay,
+  periods,
   pickAutoFillActivity,
+  spontaneousCandidatesForWindow,
   timeLabel,
   type Activity,
   type AutoFillEntry,
+  type IdeaVibe,
   type Interval,
   type Schedule,
 } from "@/lib/planner";
@@ -27,6 +32,15 @@ import { useLiquidPill } from "./useLiquidPill";
 
 const PRESET_DURATIONS = [15, 30, 45, 60, 90, 120] as const;
 const BUFFER_OPTIONS = [0, 10, 15] as const;
+
+export type AutoFillSelection = {
+  existingId?: string;
+  title: string;
+  note: string;
+  schedule: Schedule;
+};
+
+type SourceMode = "mine" | "ideas";
 
 const SINGLE_TEASER_FRAMES = [
   "Mengecek jeda kosong...",
@@ -74,10 +88,12 @@ function durationChoicesForWindow(windowLen: number): number[] {
 function PickStage({
   winner,
   candidates,
+  sourceLabel,
   onRevealed,
 }: {
   winner: Activity;
   candidates: readonly Activity[];
+  sourceLabel: string;
   onRevealed: () => void;
 }) {
   const [phase, setPhase] = useState<"shuffling" | "pop" | "revealed">(
@@ -140,7 +156,7 @@ function PickStage({
         <Sparkles size={15} className={isShuffling ? "animate-spin" : ""} />
         {isShuffling
           ? "Lagi pilihin kegiatan buat kamu..."
-          : `Pilihan buat kamu · 1 dari ${candidates.length}`}
+          : `${sourceLabel} · 1 dari ${candidates.length}`}
       </span>
       <strong className="autofill-title" aria-live="polite">
         {isShuffling ? slotText : winner.title}
@@ -172,18 +188,39 @@ export function AutoFillPickDialog({
   lastPickedById: ReadonlyMap<string, string | null>;
   busy: boolean;
   onClose: () => void;
-  onConfirm: (activity: Activity, schedule: Schedule) => Promise<void>;
-  onEditDetail: (activity: Activity, schedule: Schedule) => void;
+  onConfirm: (selection: AutoFillSelection) => Promise<void>;
+  onEditDetail: (selection: AutoFillSelection) => void;
 }) {
   const safeInitialIdx = Math.min(
     Math.max(0, initialWindowIndex),
     Math.max(0, windows.length - 1),
   );
+  const hasMine = untimed.length > 0;
   const [windowIndex, setWindowIndex] = useState(safeInitialIdx);
+  const [source, setSource] = useState<SourceMode>(hasMine ? "mine" : "ideas");
+  const [vibe, setVibe] = useState<IdeaVibe>("semua");
 
-  const [initialPick] = useState(() =>
-    pickAutoFillActivity(untimed, { lastPickedById }),
-  );
+  const activeWindow = windows[windowIndex] ?? windows[0];
+  const windowLength = activeWindow ? activeWindow.end - activeWindow.start : 0;
+
+  const activeCandidates = useMemo(() => {
+    if (source === "mine" && untimed.length > 0) return untimed;
+    if (!activeWindow) return [];
+    return spontaneousCandidatesForWindow(activeWindow, vibe);
+  }, [activeWindow, source, untimed, vibe]);
+
+  const [initialPick] = useState(() => {
+    const initialPool =
+      hasMine
+        ? untimed
+        : windows[safeInitialIdx]
+          ? spontaneousCandidatesForWindow(windows[safeInitialIdx], "semua")
+          : [];
+    return pickAutoFillActivity(initialPool, {
+      lastPickedById: hasMine ? lastPickedById : undefined,
+    });
+  });
+
   const [picked, setPicked] = useState<Activity | null>(initialPick.activity);
   const [seenIds, setSeenIds] = useState<string[]>(() =>
     initialPick.activity ? [initialPick.activity.id] : [],
@@ -192,8 +229,6 @@ export function AutoFillPickDialog({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
-  const activeWindow = windows[windowIndex] ?? windows[0];
-  const windowLength = activeWindow ? activeWindow.end - activeWindow.start : 0;
   const durationOptions = useMemo(
     () => durationChoicesForWindow(windowLength),
     [windowLength],
@@ -210,6 +245,8 @@ export function AutoFillPickDialog({
     ? selectedDuration
     : (durationOptions[durationOptions.length - 1] ?? windowLength);
 
+  const sourceTrackRef = useLiquidPill<HTMLDivElement>(source);
+  const vibeTrackRef = useLiquidPill<HTMLDivElement>(vibe);
   const durationTrackRef = useLiquidPill<HTMLDivElement>(effectiveDuration);
 
   const proposedSchedule = useMemo<Schedule | null>(() => {
@@ -219,30 +256,32 @@ export function AutoFillPickDialog({
     return { date, start, end };
   }, [activeWindow, date, effectiveDuration]);
 
-  function handleReroll() {
-    if (busy || untimed.length <= 1) return;
+  function spinFromPool(
+    pool: readonly Activity[],
+    useHistory: boolean,
+    nextExclude: readonly string[] = [],
+  ) {
     setError("");
-    const result = pickAutoFillActivity(untimed, {
-      excludeIds: seenIds,
-      lastPickedById,
+    const result = pickAutoFillActivity(pool, {
+      excludeIds: nextExclude,
+      lastPickedById: useHistory ? lastPickedById : undefined,
     });
     if (!result.activity) return;
 
-    // Jika semua kandidat sudah sempat muncul, mulai siklus baru tanpa mengulang item sekarang
     if (result.resetCycle && picked) {
-      const nextResult = pickAutoFillActivity(untimed, {
+      const retry = pickAutoFillActivity(pool, {
         excludeIds: [picked.id],
-        lastPickedById,
+        lastPickedById: useHistory ? lastPickedById : undefined,
       });
-      const nextItem = nextResult.activity ?? result.activity;
-      setPicked(nextItem);
-      setSeenIds([nextItem.id]);
+      const chosen = retry.activity ?? result.activity;
+      setPicked(chosen);
+      setSeenIds([chosen.id]);
     } else {
       setPicked(result.activity);
-      setSeenIds((prev) =>
-        prev.includes(result.activity!.id)
-          ? prev
-          : [...prev, result.activity!.id],
+      setSeenIds(
+        nextExclude.length
+          ? [...new Set([...nextExclude, result.activity.id])]
+          : [result.activity.id],
       );
     }
 
@@ -250,11 +289,55 @@ export function AutoFillPickDialog({
     setSpinRunId((id) => id + 1);
   }
 
+  function handleSourceChange(nextSource: SourceMode) {
+    if (busy || nextSource === source) return;
+    setSource(nextSource);
+    const pool =
+      nextSource === "mine"
+        ? untimed
+        : activeWindow
+          ? spontaneousCandidatesForWindow(activeWindow, vibe)
+          : [];
+    spinFromPool(pool, nextSource === "mine", []);
+  }
+
+  function handleVibeChange(nextVibe: IdeaVibe) {
+    if (busy || nextVibe === vibe || !activeWindow) return;
+    setVibe(nextVibe);
+    const pool = spontaneousCandidatesForWindow(activeWindow, nextVibe);
+    spinFromPool(pool, false, []);
+  }
+
+  function handleWindowChange(nextIdx: number) {
+    setWindowIndex(nextIdx);
+    const nextWin = windows[nextIdx];
+    if (source === "ideas" && nextWin) {
+      const pool = spontaneousCandidatesForWindow(nextWin, vibe);
+      spinFromPool(pool, false, []);
+    }
+  }
+
+  function handleReroll() {
+    if (busy || activeCandidates.length <= 1) return;
+    spinFromPool(activeCandidates, source === "mine", seenIds);
+  }
+
+  function currentSelection(): AutoFillSelection | null {
+    if (!picked || !proposedSchedule) return null;
+    return {
+      existingId: source === "mine" ? picked.id : undefined,
+      title: picked.title,
+      note: picked.note,
+      schedule: proposedSchedule,
+    };
+  }
+
   async function handleConfirm() {
-    if (!picked || !proposedSchedule || busy || !ready) return;
+    const selection = currentSelection();
+    if (!selection || busy || !ready) return;
     setError("");
     try {
-      await onConfirm(picked, proposedSchedule);
+      await onConfirm(selection);
     } catch (err) {
       setError(
         err instanceof Error
@@ -264,15 +347,60 @@ export function AutoFillPickDialog({
     }
   }
 
-  if (!picked || !proposedSchedule) return null;
+  if (!picked || !proposedSchedule || !activeWindow) return null;
+
+  const partName = periods[partOfDay(activeWindow.start)].name.toLowerCase();
+  const sourceLabel =
+    source === "mine" ? "Dari daftarku" : `Ide spontan ${partName}`;
 
   return (
     <Dialog title="Pilihin buat kamu" onClose={onClose} busy={busy}>
       <div className="autofill-body">
+        {hasMine && (
+          <div ref={sourceTrackRef} className="segmented liquid-track autofill-source">
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={source === "mine"}
+              onClick={() => handleSourceChange("mine")}
+            >
+              Daftarku ({untimed.length})
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={source === "ideas"}
+              onClick={() => handleSourceChange("ideas")}
+            >
+              Ide spontan
+            </button>
+          </div>
+        )}
+
+        {source === "ideas" && (
+          <div className="autofill-duration">
+            <span className="autofill-label">Suasana</span>
+            <div ref={vibeTrackRef} className="inline-options liquid-track">
+              {IDEA_VIBES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={vibe === item.id}
+                  onClick={() => handleVibeChange(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <PickStage
           key={spinRunId}
           winner={picked}
-          candidates={untimed}
+          candidates={activeCandidates}
+          sourceLabel={sourceLabel}
           onRevealed={() => setReady(true)}
         />
 
@@ -298,10 +426,7 @@ export function AutoFillPickDialog({
               <select
                 value={windowIndex}
                 disabled={busy}
-                onChange={(e) => {
-                  const nextIdx = Number(e.target.value);
-                  setWindowIndex(nextIdx);
-                }}
+                onChange={(e) => handleWindowChange(Number(e.target.value))}
               >
                 {windows.map((win, idx) => (
                   <option key={win.start} value={idx}>
@@ -351,7 +476,10 @@ export function AutoFillPickDialog({
             type="button"
             className="btn light"
             disabled={busy || !ready}
-            onClick={() => onEditDetail(picked, proposedSchedule)}
+            onClick={() => {
+              const selection = currentSelection();
+              if (selection) onEditDetail(selection);
+            }}
           >
             <Pencil size={16} />
             Ubah detail
@@ -360,10 +488,10 @@ export function AutoFillPickDialog({
           <button
             type="button"
             className="btn light"
-            disabled={busy || !ready || untimed.length <= 1}
+            disabled={busy || !ready || activeCandidates.length <= 1}
             title={
-              untimed.length <= 1
-                ? "Cuma ada 1 kegiatan yang belum dijadwalkan"
+              activeCandidates.length <= 1
+                ? "Cuma ada 1 pilihan di kategori ini"
                 : "Acak pilihan lain"
             }
             onClick={handleReroll}
@@ -404,11 +532,14 @@ export function AutoFillPlanDialog({
   lastPickedById: ReadonlyMap<string, string | null>;
   busy: boolean;
   onClose: () => void;
-  onApply: (entries: AutoFillEntry[]) => Promise<void>;
+  onApply: (entries: AutoFillSelection[]) => Promise<void>;
 }) {
+  const hasMine = untimed.length > 0;
+  const [source, setSource] = useState<SourceMode>(hasMine ? "mine" : "ideas");
+  const [vibe, setVibe] = useState<IdeaVibe>("semua");
+
   const longestWindow = useMemo(
-    () =>
-      windows.reduce((max, win) => Math.max(max, win.end - win.start), 0),
+    () => windows.reduce((max, win) => Math.max(max, win.end - win.start), 0),
     [windows],
   );
   const durationOptions = useMemo(() => {
@@ -416,36 +547,52 @@ export function AutoFillPlanDialog({
     return base.length ? base : longestWindow > 0 ? [longestWindow] : [30];
   }, [longestWindow]);
 
-  const [duration, setDuration] = useState(() =>
-    durationOptions.includes(defaultDuration)
-      ? defaultDuration
-      : durationOptions[0],
-  );
+  const initialDuration = durationOptions.includes(defaultDuration)
+    ? defaultDuration
+    : durationOptions[0];
+
+  const [duration, setDuration] = useState(initialDuration);
   const [buffer, setBuffer] = useState<number>(10);
+
+  function getPool(targetSource: SourceMode, targetVibe: IdeaVibe): readonly Activity[] {
+    if (targetSource === "mine" && untimed.length > 0) return untimed;
+    const firstWindow = windows[0] ?? { start: 480, end: 540 };
+    return spontaneousCandidatesForWindow(firstWindow, targetVibe);
+  }
+
   const [plan, setPlan] = useState<AutoFillEntry[]>(() =>
-    buildAutoFillPlan(windows, untimed, {
+    buildAutoFillPlan(windows, getPool(hasMine ? "mine" : "ideas", "semua"), {
       date,
-      preferredDuration: durationOptions.includes(defaultDuration)
-        ? defaultDuration
-        : durationOptions[0],
+      preferredDuration: initialDuration,
       bufferMinutes: 10,
-      lastPickedById,
+      lastPickedById: hasMine ? lastPickedById : undefined,
     }),
   );
   const [excludedIds, setExcludedIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState("");
 
+  const sourceTrackRef = useLiquidPill<HTMLDivElement>(source);
+  const vibeTrackRef = useLiquidPill<HTMLDivElement>(vibe);
   const durationTrackRef = useLiquidPill<HTMLDivElement>(duration);
   const bufferTrackRef = useLiquidPill<HTMLDivElement>(buffer);
 
-  function rebuildPlan(nextDuration: number, nextBuffer: number) {
+  function rebuildPlan(
+    nextDuration: number,
+    nextBuffer: number,
+    nextSource: SourceMode = source,
+    nextVibe: IdeaVibe = vibe,
+  ) {
     setError("");
-    const nextPlan = buildAutoFillPlan(windows, untimed, {
-      date,
-      preferredDuration: nextDuration,
-      bufferMinutes: nextBuffer,
-      lastPickedById,
-    });
+    const nextPlan = buildAutoFillPlan(
+      windows,
+      getPool(nextSource, nextVibe),
+      {
+        date,
+        preferredDuration: nextDuration,
+        bufferMinutes: nextBuffer,
+        lastPickedById: nextSource === "mine" ? lastPickedById : undefined,
+      },
+    );
     setPlan(nextPlan);
     setExcludedIds(new Set());
   }
@@ -467,7 +614,14 @@ export function AutoFillPlanDialog({
     if (!selectedEntries.length || busy) return;
     setError("");
     try {
-      await onApply(selectedEntries);
+      await onApply(
+        selectedEntries.map((entry) => ({
+          existingId: source === "mine" ? entry.activity.id : undefined,
+          title: entry.activity.title,
+          note: entry.activity.note,
+          schedule: entry.schedule,
+        })),
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -481,12 +635,61 @@ export function AutoFillPlanDialog({
     <Dialog title="Susun jadwal otomatis" onClose={onClose} busy={busy}>
       <div className="autofill-body">
         <p className="helper">
-          Pilihin menyusun kegiatan belum dijadwalkan ke jeda kosong di{" "}
-          <strong>{dateLabel(date, "brief")}</strong> tanpa bertabrakan. Kamu
-          bisa atur atau lepas centang sebelum disimpan.
+          Pilihin menyusun rencana ke jeda kosong di{" "}
+          <strong>{dateLabel(date, "brief")}</strong> tanpa bertabrakan. Lepas
+          centang yang belum kamu mau sebelum disimpan.
         </p>
 
+        {hasMine && (
+          <div ref={sourceTrackRef} className="segmented liquid-track autofill-source">
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={source === "mine"}
+              onClick={() => {
+                setSource("mine");
+                rebuildPlan(duration, buffer, "mine", vibe);
+              }}
+            >
+              Daftarku ({untimed.length})
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={source === "ideas"}
+              onClick={() => {
+                setSource("ideas");
+                rebuildPlan(duration, buffer, "ideas", vibe);
+              }}
+            >
+              Ide spontan
+            </button>
+          </div>
+        )}
+
         <div className="autofill-controls">
+          {source === "ideas" && (
+            <div className="autofill-duration">
+              <span className="autofill-label">Suasana</span>
+              <div ref={vibeTrackRef} className="inline-options liquid-track">
+                {IDEA_VIBES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={vibe === item.id}
+                    onClick={() => {
+                      setVibe(item.id);
+                      rebuildPlan(duration, buffer, source, item.id);
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="autofill-duration">
             <span className="autofill-label">Durasi per kegiatan</span>
             <div ref={durationTrackRef} className="inline-options liquid-track">
@@ -580,7 +783,7 @@ export function AutoFillPlanDialog({
           <button
             type="button"
             className="btn light"
-            disabled={busy || untimed.length <= 1}
+            disabled={busy}
             onClick={() => rebuildPlan(duration, buffer)}
           >
             <Dices size={16} />

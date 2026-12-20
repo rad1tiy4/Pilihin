@@ -114,6 +114,9 @@ export async function createItem(
       duration: input.duration ?? "sedang",
       energy: input.energy ?? "normal",
       weather: input.weather ?? "bebas",
+      ...(input.last_picked_at !== undefined
+        ? { last_picked_at: input.last_picked_at }
+        : {}),
     })
     .select("*")
     .single();

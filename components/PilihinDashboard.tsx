@@ -37,10 +37,7 @@ import {
   shiftDay,
   timeLabel,
   validDay,
-  type Activity,
   type ActivityInput,
-  type AutoFillEntry,
-  type Schedule,
 } from "@/lib/planner";
 import { Brand, ThemeButton } from "./Brand";
 import { useActivities } from "./useActivities";
@@ -48,6 +45,7 @@ import { useLiquidPill } from "./useLiquidPill";
 import { Agenda, Collection, type Actions } from "./Agenda";
 import { MiniMonth, PlannerCalendar } from "./Calendar";
 import { FreeTime } from "./FreeTime";
+import type { AutoFillSelection } from "./AutoFillDialog";
 import { Overview } from "./Overview";
 import { Dialog } from "./Dialog";
 import { Editor, type Draft } from "./Editor";
@@ -250,34 +248,38 @@ function Planner({
     }
     notify(id ? "Perubahan tersimpan." : "Kegiatan ditambahkan.");
   }
-  async function schedulePicked(activity: Activity, schedule: Schedule) {
+  async function schedulePicked(selection: AutoFillSelection) {
     await store.save(
-      { title: activity.title, note: activity.note, schedule },
-      activity.id,
+      {
+        title: selection.title,
+        note: selection.note,
+        schedule: selection.schedule,
+      },
+      selection.existingId,
       true,
     );
-    select(schedule.date);
+    select(selection.schedule.date);
     notify(
-      `“${activity.title}” masuk jadwal ${timeLabel(schedule.start)}–${timeLabel(schedule.end)}.`,
+      `“${selection.title}” masuk jadwal ${timeLabel(selection.schedule.start)}–${timeLabel(selection.schedule.end)}.`,
       false,
       {
         label: "Lihat Beranda",
         onClick: () => {
-          select(schedule.date);
+          select(selection.schedule.date);
           location.hash = "beranda";
           setToast(null);
         },
       },
     );
   }
-  async function applyAutoPlan(entries: AutoFillEntry[]) {
+  async function applyAutoPlan(entries: AutoFillSelection[]) {
     if (!entries.length) return;
     await store.saveMany(
       entries.map((entry) => ({
-        id: entry.activity.id,
+        id: entry.existingId,
         input: {
-          title: entry.activity.title,
-          note: entry.activity.note,
+          title: entry.title,
+          note: entry.note,
           schedule: entry.schedule,
         },
         markPicked: true,
@@ -298,10 +300,15 @@ function Planner({
       },
     );
   }
-  function editPicked(activity: Activity, schedule: Schedule) {
+  function editPicked(selection: AutoFillSelection) {
+    const existing = selection.existingId
+      ? activities.find((item) => item.id === selection.existingId)
+      : undefined;
     setEditor({
-      activity,
-      slot: schedule,
+      activity: existing,
+      title: existing ? undefined : selection.title,
+      note: existing ? undefined : selection.note,
+      slot: selection.schedule,
       untimed: false,
     });
   }

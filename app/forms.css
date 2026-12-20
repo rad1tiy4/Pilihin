@@ -347,6 +347,12 @@ html:has(dialog[open]) {
   display: grid;
   gap: 16px;
 }
+.autofill-source {
+  width: 100%;
+}
+.autofill-source button {
+  flex: 1;
+}
 .autofill-stage {
   display: flex;
   flex-direction: column;

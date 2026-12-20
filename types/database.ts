@@ -31,6 +31,7 @@ export interface NewItemInput {
   duration?: Duration;
   energy?: Energy;
   weather?: Weather;
+  last_picked_at?: string | null;
 }
 
 export interface UpdateItemInput {

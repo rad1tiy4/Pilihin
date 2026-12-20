@@ -406,3 +406,225 @@ export function buildAutoFillPlan(
 
   return plan;
 }
+
+export type IdeaVibe = "semua" | "produktif" | "santai" | "segar";
+
+export type SpontaneousIdea = {
+  id: string;
+  title: string;
+  note: string;
+  vibe: Exclude<IdeaVibe, "semua">;
+  periods: readonly number[]; // 0=Pagi, 1=Siang, 2=Sore, 3=Malam
+  minMinutes: number;
+  maxMinutes: number;
+};
+
+export const IDEA_VIBES: readonly { id: IdeaVibe; label: string }[] = [
+  { id: "semua", label: "Semua" },
+  { id: "produktif", label: "Produktif" },
+  { id: "santai", label: "Santai" },
+  { id: "segar", label: "Gerak & segar" },
+];
+
+export const SPONTANEOUS_IDEAS: readonly SpontaneousIdea[] = [
+  // Pagi (0)
+  {
+    id: "idea-pagi-target",
+    title: "Tentukan 3 prioritas utama hari ini",
+    note: "Tulis singkat hal terpenting biar seharian nggak kebingungan.",
+    vibe: "produktif",
+    periods: [0],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-pagi-jalan",
+    title: "Jalan kaki pagi & cari udara segar",
+    note: "Bantu badan lebih melek tanpa langsung menatap layar.",
+    vibe: "segar",
+    periods: [0],
+    minMinutes: 15,
+    maxMinutes: 60,
+  },
+  {
+    id: "idea-pagi-fokus",
+    title: "Sesi fokus dalam satu tugas penting",
+    note: "Matikan notifikasi sejenak dan selesaikan langkah pertama.",
+    vibe: "produktif",
+    periods: [0, 1, 2],
+    minMinutes: 30,
+    maxMinutes: 120,
+  },
+  {
+    id: "idea-pagi-sarapan",
+    title: "Sarapan santai & minum air yang cukup",
+    note: "Nikmati waktu pagi pelan-pelan sebelum jadwal padat.",
+    vibe: "santai",
+    periods: [0],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  // Siang (1)
+  {
+    id: "idea-siang-nap",
+    title: "Power nap singkat isi ulang energi",
+    note: "Pasang alarm 20–25 menit biar bangun tetap segar.",
+    vibe: "segar",
+    periods: [1],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-siang-pesan",
+    title: "Berantas pesan & email yang tertunda",
+    note: "Balas chat penting supaya nggak numpuk sampai malam.",
+    vibe: "produktif",
+    periods: [0, 1, 2],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-siang-jeda",
+    title: "Rehat mata jauh dari layar",
+    note: "Minum air, regangkan bahu, dan lihat keluar jendela sebentar.",
+    vibe: "segar",
+    periods: [1, 2],
+    minMinutes: 15,
+    maxMinutes: 30,
+  },
+  {
+    id: "idea-siang-belajar",
+    title: "Belajar satu materi baru atau tonton tutorial",
+    note: "Cukup satu topik kecil biar langsung ada progres hari ini.",
+    vibe: "produktif",
+    periods: [0, 1, 2, 3],
+    minMinutes: 30,
+    maxMinutes: 90,
+  },
+  // Sore (2)
+  {
+    id: "idea-sore-olahraga",
+    title: "Olahraga ringan atau peregangan sore",
+    note: "Bikin badan rileks setelah duduk berjam-jam.",
+    vibe: "segar",
+    periods: [2],
+    minMinutes: 20,
+    maxMinutes: 90,
+  },
+  {
+    id: "idea-sore-rapikan",
+    title: "Rapikan meja kerja & catatan harian",
+    note: "Area rapi bikin pikiran ikut lega.",
+    vibe: "produktif",
+    periods: [0, 2, 3],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-sore-santai",
+    title: "Dengarkan musik atau podcast sambil ngopi",
+    note: "Kasih jeda sejenak biar nggak burn out.",
+    vibe: "santai",
+    periods: [1, 2, 3],
+    minMinutes: 15,
+    maxMinutes: 60,
+  },
+  // Malam (3)
+  {
+    id: "idea-malam-besok",
+    title: "Siapkan rencana & perlengkapan untuk besok",
+    note: "Biar besok pagi tinggal jalan tanpa buru-buru.",
+    vibe: "produktif",
+    periods: [3],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-malam-baca",
+    title: "Baca buku santai sebelum tidur",
+    note: "Targetkan 1 bab atau beberapa halaman tanpa distraksi HP.",
+    vibe: "santai",
+    periods: [0, 2, 3],
+    minMinutes: 15,
+    maxMinutes: 90,
+  },
+  {
+    id: "idea-malam-stretch",
+    title: "Peregangan ringan & tarik napas relaksasi",
+    note: "Kendurkan punggung dan leher supaya tidur lebih nyenyak.",
+    vibe: "segar",
+    periods: [3],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-malam-nonton",
+    title: "Nonton 1 episode tontonan favorit",
+    note: "Waktu hiburan terjadwal biar tetap terkendali.",
+    vibe: "santai",
+    periods: [2, 3],
+    minMinutes: 30,
+    maxMinutes: 120,
+  },
+  {
+    id: "idea-malam-jurnal",
+    title: "Tulis evaluasi singkat 3 hal hari ini",
+    note: "Catat apa yang berjalan baik dan 1 hal kecil untuk besok.",
+    vibe: "santai",
+    periods: [3],
+    minMinutes: 15,
+    maxMinutes: 45,
+  },
+  {
+    id: "idea-malam-game",
+    title: "Main game santai sesuai batas waktu",
+    note: "Lepas penat secukupnya lalu berhenti tepat waktu.",
+    vibe: "santai",
+    periods: [2, 3],
+    minMinutes: 30,
+    maxMinutes: 120,
+  },
+  {
+    id: "idea-malam-kamar",
+    title: "Bereskan kamar & rapikan barang 15 menit",
+    note: "Bikin suasana istirahat malam jauh lebih nyaman.",
+    vibe: "segar",
+    periods: [0, 2, 3],
+    minMinutes: 15,
+    maxMinutes: 60,
+  },
+];
+
+/**
+ * Mengubah bank ide spontan menjadi kandidat Activity sementara (tidak disimpan
+ * ke agenda pengguna sebelum pengguna menekan tombol Jadwalkan / Terapkan).
+ */
+export function spontaneousCandidatesForWindow(
+  window: Interval,
+  vibe: IdeaVibe = "semua",
+): Activity[] {
+  const period = partOfDay(window.start);
+  const length = Math.max(0, window.end - window.start);
+
+  const byVibe =
+    vibe === "semua"
+      ? SPONTANEOUS_IDEAS
+      : SPONTANEOUS_IDEAS.filter((idea) => idea.vibe === vibe);
+
+  const exact = byVibe.filter(
+    (idea) => idea.periods.includes(period) && idea.minMinutes <= length,
+  );
+  const periodFallback =
+    exact.length > 0
+      ? exact
+      : byVibe.filter((idea) => idea.periods.includes(period));
+  const finalPool = periodFallback.length > 0 ? periodFallback : byVibe;
+
+  return finalPool.map((idea) => ({
+    id: idea.id,
+    title: idea.title,
+    note: idea.note,
+    schedule: null,
+    completed: false,
+  }));
+}

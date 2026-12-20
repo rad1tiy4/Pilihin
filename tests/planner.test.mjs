@@ -22,6 +22,7 @@ import {
   pickAutoFillActivity,
   scheduleLabel,
   shiftDay,
+  spontaneousCandidatesForWindow,
   timeLabel,
   toActivity,
   toFields,
@@ -385,4 +386,30 @@ test("auto-fill plan packs unscheduled tasks into free windows without overlaps 
     assert.ok(isSchedule(item.schedule));
     assert.deepEqual(conflicts(existing, item.schedule), []);
   }
+});
+
+test("spontaneous candidates adapt to time of day, duration, and vibe without touching user agenda", () => {
+  // Malam 21:02–22:00 (58 mnt)
+  const nightIdeas = spontaneousCandidatesForWindow({ start: 1262, end: 1320 });
+  assert.ok(nightIdeas.length >= 4);
+  assert.ok(nightIdeas.every((i) => !i.completed && i.schedule === null));
+
+  const nightChill = spontaneousCandidatesForWindow(
+    { start: 1262, end: 1320 },
+    "santai",
+  );
+  assert.ok(nightChill.length >= 2);
+
+  // Jeda singkat 20 mnt siang
+  const shortNoon = spontaneousCandidatesForWindow({ start: 780, end: 800 });
+  assert.ok(shortNoon.length >= 2);
+
+  const plan = buildAutoFillPlan([{ start: 1262, end: 1320 }], nightIdeas, {
+    date: today,
+    preferredDuration: 30,
+    bufferMinutes: 10,
+    randomFn: () => 0,
+  });
+  assert.equal(plan.length, 1);
+  assert.deepEqual(plan[0].schedule, { date: today, start: 1265, end: 1295 });
 });

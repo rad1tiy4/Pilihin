@@ -14,9 +14,7 @@ import {
 } from "lucide-react";
 import {
   type Activity,
-  type AutoFillEntry,
   type Block,
-  type Schedule,
   DAY,
   dateLabel,
   durationLabel,
@@ -29,7 +27,11 @@ import {
   validDay,
   shiftDay,
 } from "@/lib/planner";
-import { AutoFillPickDialog, AutoFillPlanDialog } from "./AutoFillDialog";
+import {
+  AutoFillPickDialog,
+  AutoFillPlanDialog,
+  type AutoFillSelection,
+} from "./AutoFillDialog";
 import { useLiquidPill } from "./useLiquidPill";
 
 type Props = {
@@ -41,9 +43,9 @@ type Props = {
   busy: boolean;
   onSelect: (d: string) => void;
   onAdd: (start?: number, length?: number, untimed?: boolean) => void;
-  onSchedulePicked: (activity: Activity, schedule: Schedule) => Promise<void>;
-  onApplyPlan: (entries: AutoFillEntry[]) => Promise<void>;
-  onEditPicked: (activity: Activity, schedule: Schedule) => void;
+  onSchedulePicked: (selection: AutoFillSelection) => Promise<void>;
+  onApplyPlan: (entries: AutoFillSelection[]) => Promise<void>;
+  onEditPicked: (selection: AutoFillSelection) => void;
 };
 
 type AutoModal =
@@ -197,63 +199,54 @@ export function FreeTime({
                 )}
               </p>
 
-              {/* Kartu Liquid Glass: Isi Waktu Luang Otomatis */}
+              {/* Kartu Liquid Glass: Isi Waktu Luang Otomatis (Selalu Aktif) */}
               <div className="autofill-banner">
                 <div className="autofill-banner-copy">
                   <div className="autofill-banner-head">
                     <span className="autofill-badge">
                       <Sparkles size={14} />
                       {untimed.length > 0
-                        ? `${untimed.length} belum dijadwalkan`
-                        : "Belum ada antrean"}
+                        ? `${untimed.length} di daftarku · + ide spontan`
+                        : "Ide spontan sesuai jam"}
                     </span>
                   </div>
-                  <h3>
-                    {untimed.length > 0
-                      ? "Isi waktu luang otomatis"
-                      : "Simpan dulu ide kegiatanmu"}
-                  </h3>
+                  <h3>Isi waktu luang otomatis</h3>
                   <p>
                     {untimed.length > 0
-                      ? "Biar Pilihin memilihkan kegiatan dari daftar belum dijadwalkan dan langsung pasin ke jeda kosong."
-                      : "Tambahkan kegiatan tanpa jam terlebih dulu agar Pilihin bisa langsung memasukkannya ke jeda kosong."}
+                      ? "Biar Pilihin acak kegiatan dari daftar belum dijadwalkan atau ide spontan dan langsung pasin ke jeda kosong."
+                      : "Langsung acak ide kegiatan yang pas dengan jam dan durasi kosongmu, atau simpan dulu daftar kegiatanmu sendiri."}
                   </p>
                 </div>
                 <div className="autofill-banner-actions">
-                  {untimed.length > 0 ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn primary"
-                        disabled={busy}
-                        onClick={() =>
-                          setAutoModal({ kind: "pick", windowIndex: 0 })
-                        }
-                      >
-                        <Dices size={17} />
-                        Pilihin buat aku
-                      </button>
-                      {untimed.length >= 2 && (
-                        <button
-                          type="button"
-                          className="btn light"
-                          disabled={busy}
-                          onClick={() => setAutoModal({ kind: "plan" })}
-                        >
-                          <WandSparkles size={16} />
-                          Susun otomatis
-                        </button>
-                      )}
-                    </>
-                  ) : (
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={busy}
+                    onClick={() =>
+                      setAutoModal({ kind: "pick", windowIndex: 0 })
+                    }
+                  >
+                    <Dices size={17} />
+                    Pilihin buat aku
+                  </button>
+                  <button
+                    type="button"
+                    className="btn light"
+                    disabled={busy}
+                    onClick={() => setAutoModal({ kind: "plan" })}
+                  >
+                    <WandSparkles size={16} />
+                    Susun otomatis
+                  </button>
+                  {untimed.length === 0 && (
                     <button
                       type="button"
-                      className="btn primary"
+                      className="btn light"
                       disabled={busy}
                       onClick={() => onAdd(undefined, undefined, true)}
                     >
-                      <CalendarPlus size={17} />
-                      Simpan tanpa jadwal
+                      <CalendarPlus size={16} />
+                      Simpan idemu
                     </button>
                   )}
                 </div>
@@ -283,27 +276,24 @@ export function FreeTime({
                         <span>Manual</span>
                       </span>
                     </button>
-                    {untimed.length > 0 && (
-                      <button
-                        type="button"
-                        className="btn light time-window-pick"
-                        disabled={busy}
-                        aria-label={`Pilihin kegiatan untuk ${timeLabel(w.start)} sampai ${timeLabel(w.end)}`}
-                        onClick={() =>
-                          setAutoModal({ kind: "pick", windowIndex: idx })
-                        }
-                      >
-                        <Dices size={16} />
-                        <span>Pilihin</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="btn light time-window-pick"
+                      disabled={busy}
+                      aria-label={`Pilihin kegiatan untuk ${timeLabel(w.start)} sampai ${timeLabel(w.end)}`}
+                      onClick={() =>
+                        setAutoModal({ kind: "pick", windowIndex: idx })
+                      }
+                    >
+                      <Dices size={16} />
+                      <span>Pilihin</span>
+                    </button>
                   </div>
                 ))}
               </div>
               <p className="helper mt-3">
                 Ketuk jeda untuk isi manual ({durationLabel(min)} pertama), atau
-                tekan <strong>Pilihin</strong> untuk isi otomatis dari daftar
-                kegiatanmu.
+                tekan <strong>Pilihin</strong> untuk isi otomatis di jam ini.
               </p>
             </>
           ) : valid ? (
@@ -356,7 +346,7 @@ export function FreeTime({
         </div>
       </div>
 
-      {autoModal?.kind === "pick" && windows.length > 0 && untimed.length > 0 && (
+      {autoModal?.kind === "pick" && windows.length > 0 && (
         <AutoFillPickDialog
           date={date}
           windows={windows}
@@ -366,18 +356,18 @@ export function FreeTime({
           lastPickedById={lastPickedById}
           busy={busy}
           onClose={() => setAutoModal(null)}
-          onConfirm={async (activity, schedule) => {
-            await onSchedulePicked(activity, schedule);
+          onConfirm={async (selection) => {
+            await onSchedulePicked(selection);
             setAutoModal(null);
           }}
-          onEditDetail={(activity, schedule) => {
+          onEditDetail={(selection) => {
             setAutoModal(null);
-            onEditPicked(activity, schedule);
+            onEditPicked(selection);
           }}
         />
       )}
 
-      {autoModal?.kind === "plan" && windows.length > 0 && untimed.length > 0 && (
+      {autoModal?.kind === "plan" && windows.length > 0 && (
         <AutoFillPlanDialog
           date={date}
           windows={windows}

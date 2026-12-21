@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { PwaRegister } from "@/components/InstallApp";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -12,7 +13,26 @@ export const metadata: Metadata = {
   title: "Pilihin — Jadwal harian",
   description:
     "Atur kegiatan, lihat jadwal mingguan, dan temukan waktu luang dalam satu kalender pribadi.",
-  icons: { icon: "/pilihin.svg" },
+  applicationName: "Pilihin",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Pilihin",
+  },
+  icons: {
+    icon: [
+      { url: "/pilihin.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+};
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#356573" },
+    { media: "(prefers-color-scheme: dark)", color: "#14333d" },
+  ],
 };
 const themeInitScript = `try{document.documentElement.classList.toggle('dark',localStorage.getItem('pilihin-theme')==='dark')}catch{}`;
 export default function RootLayout({
@@ -25,7 +45,10 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }

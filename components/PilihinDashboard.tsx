@@ -26,6 +26,8 @@ import {
   X,
   CalendarPlus,
   Dices,
+  Download,
+  Smartphone,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Item } from "@/types/database";
@@ -49,6 +51,7 @@ import type { AutoFillSelection } from "./AutoFillDialog";
 import { Overview } from "./Overview";
 import { Dialog } from "./Dialog";
 import { Editor, type Draft } from "./Editor";
+import { useInstallApp } from "./InstallApp";
 
 type Props = { initialItems: Item[]; userId: string | null; userEmail: string };
 const sections = [
@@ -125,6 +128,7 @@ function Planner({
     action?: { label: string; onClick: () => void };
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const install = useInstallApp();
   const days = useMemo(() => indexDays(activities), [activities]);
   const blocks = days.get(date) ?? [];
   const untimed = activities.filter((a) => !a.schedule && !a.completed);
@@ -332,6 +336,13 @@ function Planner({
       untimed: false,
     });
   }
+  async function handleInstall() {
+    const result = await install.promptInstall();
+    if (result === "accepted") {
+      notify("Pilihin berhasil dipasang di perangkat.");
+      setPanel(null);
+    }
+  }
   async function signOut() {
     setLeaving(true);
     try {
@@ -373,6 +384,18 @@ function Planner({
             <span>Cari kegiatan</span>
             <kbd>Ctrl K</kbd>
           </button>
+          {install.canPrompt && (
+            <button
+              type="button"
+              className="install-pill"
+              title="Pasang Pilihin di perangkat ini"
+              aria-label="Pasang aplikasi"
+              onClick={handleInstall}
+            >
+              <Download size={17} />
+              <span>Pasang</span>
+            </button>
+          )}
           <ThemeButton />
           <button
             className="profile"
@@ -543,6 +566,33 @@ function Planner({
                   ? "Jadwal tamu cuma ada di browser ini. Kalau data situs dihapus, jadwal tamu juga hilang. Jadwal akun tersimpan terpisah."
                   : "Jadwal mengikuti jam lokal perangkat. Masuk dengan akun yang sama di HP dan laptop untuk menyinkronkannya."}
               </p>
+            </div>
+          </div>
+          <div className="install-card">
+            <Smartphone size={19} aria-hidden="true" />
+            <div>
+              <strong>
+                {install.standalone ? "Aplikasi sudah terpasang" : "Pasang di desktop & HP"}
+              </strong>
+              <p>
+                {install.standalone
+                  ? "Pilihin sedang dibuka sebagai aplikasi terpasang di perangkat ini."
+                  : install.canPrompt
+                    ? "Buka Pilihin langsung dari layar utama atau desktop tanpa perlu lewat tab browser."
+                    : install.isIos
+                      ? "Di Safari iPhone/iPad, ketuk ikon Bagikan lalu pilih Tambahkan ke Layar Utama."
+                      : "Di Chrome atau Edge, klik ikon pasang di bilah alamat (laptop) atau menu ⋮ → Tambahkan ke layar utama (HP)."}
+              </p>
+              {install.canPrompt && !install.standalone && (
+                <button
+                  type="button"
+                  className="btn primary install-cta"
+                  onClick={handleInstall}
+                >
+                  <Download size={16} />
+                  Pasang sekarang
+                </button>
+              )}
             </div>
           </div>
           <div className="form-actions">

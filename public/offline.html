@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#356573" />
+    <title>Pilihin — Sedang offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #406675;
+        --card: rgb(255 255 255 / 88%);
+        --ink: #1d343d;
+        --muted: #4b656e;
+        --accent: #226c79;
+        --border: rgb(255 255 255 / 66%);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14333d;
+          --card: rgb(29 57 66 / 84%);
+          --ink: #f3f7f7;
+          --muted: #bdd0d4;
+          --accent: #2d7d89;
+          --border: rgb(168 232 230 / 22%);
+        }
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+        background: radial-gradient(circle at 18% 12%, rgb(111 213 212 / 34%), transparent 45%),
+          radial-gradient(circle at 86% 88%, rgb(252 204 172 / 26%), transparent 48%),
+          var(--bg);
+        color: var(--ink);
+      }
+      main {
+        width: min(440px, 100%);
+        padding: 32px 26px;
+        border-radius: 26px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        box-shadow: 0 24px 64px rgb(6 22 28 / 32%);
+        backdrop-filter: blur(22px) saturate(1.4);
+        text-align: center;
+      }
+      img {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 16px;
+        display: block;
+      }
+      h1 {
+        font-size: 1.45rem;
+        line-height: 1.25;
+        margin-bottom: 10px;
+      }
+      p {
+        color: var(--muted);
+        font-size: 0.94rem;
+        line-height: 1.6;
+        margin-bottom: 22px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      button,
+      a {
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: 13px;
+        border: 1px solid transparent;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+      }
+      a {
+        background: rgb(255 255 255 / 18%);
+        border-color: var(--border);
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/pilihin.svg" alt="Pilihin" />
+      <h1>Kamu lagi offline</h1>
+      <p>
+        Cek koneksi internet sebentar, lalu muat ulang halaman ini. Kalau mau
+        pakai jadwal lokal tanpa internet, coba buka mode tamu.
+      </p>
+      <div class="actions">
+        <button type="button" onclick="location.reload()">Coba lagi</button>
+        <a href="/langsung">Buka mode tamu</a>
+      </div>
+    </main>
+  </body>
+</html>

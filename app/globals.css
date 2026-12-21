@@ -487,12 +487,33 @@ h3 {
 }
 .top-tools .icon-button:hover,
 .access .topbar .icon-button:hover,
-.search-open:hover {
+.search-open:hover,
+.install-pill:hover {
   background: rgb(255 255 255 / 22%);
   border-color: rgb(255 255 255 / 40%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 48%),
     0 8px 22px rgb(8 36 44 / 18%);
+}
+.install-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
+  border: 1px solid rgb(255 255 255 / 32%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 36%),
+    0 6px 18px rgb(8 36 44 / 14%);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  white-space: nowrap;
 }
 .profile {
   min-height: 44px;
@@ -864,8 +885,14 @@ h3 {
     padding: 0;
   }
   .search-open span,
-  .search-open kbd {
+  .search-open kbd,
+  .install-pill span {
     display: none;
+  }
+  .install-pill {
+    min-width: 44px;
+    width: 44px;
+    padding: 0;
   }
   .topbar {
     min-height: 68px;
@@ -940,6 +967,7 @@ h3 {
   .search-open,
   .profile,
   .top-tools .icon-button,
+  .install-pill,
   .btn.light,
   .dialog,
   .toast,

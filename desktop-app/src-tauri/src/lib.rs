@@ -13,7 +13,7 @@ use url::Url;
 
 const APP_URL: &str = "https://pilihin.raditiaradtia853.workers.dev";
 const OAUTH_LOOPBACK_ADDR: &str = "127.0.0.1:41923";
-const MIN_SPLASH_MS: u64 = 1350;
+const MIN_SPLASH_MS: u64 = 1600;
 const MAX_SPLASH_MS: u64 = 6500;
 
 const ALLOWED_IN_APP_HOSTS: &[&str] = &[

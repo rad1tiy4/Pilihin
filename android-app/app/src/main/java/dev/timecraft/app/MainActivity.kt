@@ -42,19 +42,18 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val APP_URL = "https://pilihin.raditiaradtia853.workers.dev"
-        private const val SPLASH_URL = "file:///android_asset/splash.html"
         private const val OFFLINE_URL = "file:///android_asset/offline.html"
         private const val GOOGLE_WEB_CLIENT_ID =
             "779612426772-s294jm6gbm7181mjaitln7vhcndksk3v.apps.googleusercontent.com"
-        private const val MIN_SPLASH_MS = 1350L
-        private const val MAX_SPLASH_MS = 6500L
+        private const val MIN_SPLASH_MS = 1650L
+        private const val MAX_SPLASH_MS = 5500L
     }
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
-    private var splashView: WebView? = null
+    private var splashView: PikoSplashView? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var pageReady = false
+    private var appPainted = false
     private var minSplashDone = false
     private var splashDismissed = false
 
@@ -72,6 +71,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.parseColor("#14333D"))
         }
 
+        // Hanya SATU WebView (bukan dua!) agar startup dingin jauh lebih cepat & hemat RAM.
         webView = WebView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -85,22 +85,14 @@ class MainActivity : AppCompatActivity() {
         }
         rootContainer.addView(webView)
 
+        // Native GPU Canvas Splash yang digerakkan mesin fisika Rust (0ms tanpa tunggu Chromium!)
         val showSplash = savedInstanceState == null
         if (showSplash) {
-            splashView = WebView(this).apply {
+            splashView = PikoSplashView(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                setBackgroundColor(Color.parseColor("#14333D"))
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                settings.apply {
-                    javaScriptEnabled = false
-                    allowFileAccess = true
-                    useWideViewPort = true
-                    loadWithOverviewMode = true
-                }
-                loadUrl(SPLASH_URL)
             }
             rootContainer.addView(splashView)
         } else {
@@ -136,7 +128,7 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = false
             displayZoomControls = false
             setSupportMultipleWindows(false)
-            userAgentString = "$userAgentString TimeCraftApp/1.1"
+            userAgentString = "$userAgentString TimeCraftApp/1.2"
         }
 
         webView.addJavascriptInterface(NativeBridge(), "TimeCraftNative")
@@ -163,9 +155,11 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
-                if (!pageReady) {
-                    pageReady = true
-                    tryDismissSplash()
+                // Halaman offline/statis mungkin tidak memanggil onAppReady; jadwalkan fallback pendek
+                if (url == OFFLINE_URL) {
+                    markAppPainted()
+                } else if (!appPainted) {
+                    mainHandler.postDelayed({ markAppPainted() }, 950L)
                 }
             }
 
@@ -176,10 +170,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request.isForMainFrame && view.url != OFFLINE_URL) {
                     view.loadUrl(OFFLINE_URL)
-                    if (!pageReady) {
-                        pageReady = true
-                        tryDismissSplash()
-                    }
+                    markAppPainted()
                 }
             }
         }
@@ -203,7 +194,7 @@ class MainActivity : AppCompatActivity() {
 
             mainHandler.postDelayed({
                 if (!splashDismissed) {
-                    pageReady = true
+                    appPainted = true
                     minSplashDone = true
                     tryDismissSplash()
                 }
@@ -241,19 +232,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun markAppPainted() {
+        if (!appPainted) {
+            appPainted = true
+            tryDismissSplash()
+        }
+    }
+
     private fun tryDismissSplash() {
-        if (splashDismissed || !pageReady || !minSplashDone) return
+        if (splashDismissed || !appPainted || !minSplashDone) return
         val overlay = splashView ?: return
         splashDismissed = true
+        val liftPx = -24f * resources.displayMetrics.density
         overlay.animate()
             .alpha(0f)
-            .scaleX(1.05f)
-            .scaleY(1.05f)
-            .setDuration(360L)
+            .translationY(liftPx)
+            .setDuration(280L)
             .setInterpolator(DecelerateInterpolator())
             .withEndAction {
+                overlay.stopAnimation()
                 rootContainer.removeView(overlay)
-                overlay.destroy()
                 splashView = null
             }
             .start()
@@ -293,8 +291,6 @@ class MainActivity : AppCompatActivity() {
             } catch (_: GetCredentialCancellationException) {
                 deliverGoogleError("cancelled", "Login Google dibatalkan.")
             } catch (err: GetCredentialException) {
-                // Jika perangkat tidak mendukung Credential Manager / belum ada Play Services,
-                // fallback otomatis ke Custom Tab yang langsung kembali ke aplikasi via timecraft://auth/callback.
                 deliverGoogleFallback(err.message ?: "unavailable")
             } catch (err: Exception) {
                 deliverGoogleError("unknown", err.message ?: "Gagal memilih akun Google.")
@@ -339,6 +335,11 @@ class MainActivity : AppCompatActivity() {
         fun isNativeApp(): Boolean = true
 
         @JavascriptInterface
+        fun onAppReady() {
+            runOnUiThread { markAppPainted() }
+        }
+
+        @JavascriptInterface
         fun signInWithGoogle() {
             runOnUiThread { launchNativeGoogleAccountPicker() }
         }
@@ -375,7 +376,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
-        splashView?.destroy()
+        splashView?.stopAnimation()
         splashView = null
         super.onDestroy()
     }

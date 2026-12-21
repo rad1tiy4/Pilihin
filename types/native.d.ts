@@ -1,6 +1,7 @@
 export interface TimeCraftAndroidBridge {
   signInWithGoogle: () => void;
   openAuthTab?: (url: string) => void;
+  onAppReady?: () => void;
   isNativeApp?: () => boolean;
 }
 

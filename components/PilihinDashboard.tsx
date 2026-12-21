@@ -161,6 +161,13 @@ function Planner({
     setToast({ text, failed, action });
   }
   useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      window.TimeCraftNative?.onAppReady?.();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("install") === "1") {
       params.delete("install");

@@ -102,7 +102,11 @@ function LoginCard() {
   const isBusy = isGoogleLoading || isEmailLoading;
 
   useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      window.TimeCraftNative?.onAppReady?.();
+    });
     return () => {
+      window.cancelAnimationFrame(raf);
       if (typeof window !== "undefined") {
         delete window.__onTimeCraftGoogleToken;
         delete window.__onTimeCraftGoogleError;

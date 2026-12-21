@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (default v1.1.0)"
+        description: "Release tag (default v1.2.0)"
         required: false
-        default: "v1.1.0"
+        default: "v1.2.0"
 
 permissions:
   contents: write
@@ -166,12 +166,12 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || 'v1.1.0' }}
+          TAG: ${{ github.event.inputs.tag || 'v1.2.0' }}
         run: |
-          NOTES="Rilis **TimeCraft $TAG** — lebih cepat, ringan, dan native!
+          NOTES="Rilis **TimeCraft $TAG** — super halus tanpa lag & animasi sapaan baru Piko!
 
-          - **Windows (\`TimeCraft-Setup.exe\`):** Dibangun ulang dengan **Rust + Tauri v2** (~4 MB, buka instan tanpa lag), dilengkapi animasi pembuka maskot Piko & login Google otomatis kembali ke aplikasi.
-          - **Android (\`TimeCraft-Android.apk\`):** Didukung core **Rust JNI** (\`libtimecraft_core.so\`), animasi pembuka maskot Piko 0ms, dan **pilih akun Google langsung di dalam aplikasi** (Android Credential Manager).
+          - **Android (\`TimeCraft-Android.apk\`):** Splash screen 100% native GPU Canvas (0ms, tanpa WebView kedua!) digerakkan mesin fisika **Rust JNI**, animasi baru Piko mengintip → melompat → melambai menyapa sesuai waktu, transisi tab instan tanpa kedip putih, plus **pilih akun Google langsung di dalam aplikasi**.
+          - **Windows (\`TimeCraft-Setup.exe\`):** Aplikasi desktop **100% Rust + Tauri v2** (~1,4 MB, buka instan) dengan animasi sapaan baru Piko & login Google otomatis kembali ke aplikasi.
 
           Seluruh jadwal tersinkron langsung dengan [TimeCraft Web](https://pilihin.raditiaradtia853.workers.dev)."
 

@@ -13,8 +13,18 @@ import {
 import type { Item } from "@/types/database";
 
 export function useActivities(initialItems: Item[], userId: string | null) {
-  const [items, setItems] = useState(initialItems);
-  const [loading, setLoading] = useState(!userId);
+  const [items, setItems] = useState<Item[]>(() => {
+    if (userId) return initialItems;
+    if (typeof window !== "undefined") {
+      try {
+        return readLocal();
+      } catch {
+        return initialItems;
+      }
+    }
+    return initialItems;
+  });
+  const [loading, setLoading] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
@@ -86,10 +96,8 @@ export function useActivities(initialItems: Item[], userId: string | null) {
         void client.removeChannel(channel);
       };
     } else {
-      const timer = setTimeout(refresh, 0);
       window.addEventListener("storage", onStorage);
       cleanup = () => {
-        clearTimeout(timer);
         window.removeEventListener("storage", onStorage);
       };
     }

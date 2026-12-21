@@ -84,9 +84,7 @@ export function PilihinDashboard(props: Props) {
   const store = useActivities(props.initialItems, props.userId);
   if (!tick || store.loading)
     return (
-      <p className="loading" role="status">
-        Menyiapkan jadwal...
-      </p>
+      <div className="loading" role="status" aria-label="Menyiapkan jadwal" />
     );
   return (
     <Planner

@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -45,13 +44,13 @@ class MainActivity : AppCompatActivity() {
         private const val OFFLINE_URL = "file:///android_asset/offline.html"
         private const val GOOGLE_WEB_CLIENT_ID =
             "779612426772-nkjmsg5omn8nue1djol1tep2trs1kn54.apps.googleusercontent.com"
-        private const val MIN_SPLASH_MS = 1650L
-        private const val MAX_SPLASH_MS = 5500L
+        private const val MIN_SPLASH_MS = 1850L
+        private const val MAX_SPLASH_MS = 6000L
     }
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
-    private var splashView: PikoSplashView? = null
+    private var splashView: TimeCraftSplashView? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var appPainted = false
     private var minSplashDone = false
@@ -85,10 +84,10 @@ class MainActivity : AppCompatActivity() {
         }
         rootContainer.addView(webView)
 
-        // Native GPU Canvas Splash yang digerakkan mesin fisika Rust (0ms tanpa tunggu Chromium!)
+        // Native GPU Canvas Splash berbasis simbol resmi Jam Pasir Waktu (0ms, tanpa WebView kedua!)
         val showSplash = savedInstanceState == null
         if (showSplash) {
-            splashView = PikoSplashView(this).apply {
+            splashView = TimeCraftSplashView(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -128,7 +127,7 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = false
             displayZoomControls = false
             setSupportMultipleWindows(false)
-            userAgentString = "$userAgentString TimeCraftApp/1.2"
+            userAgentString = "$userAgentString TimeCraftApp/1.3"
         }
 
         webView.addJavascriptInterface(NativeBridge(), "TimeCraftNative")
@@ -155,11 +154,11 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
-                // Halaman offline/statis mungkin tidak memanggil onAppReady; jadwalkan fallback pendek
                 if (url == OFFLINE_URL) {
                     markAppPainted()
                 } else if (!appPainted) {
-                    mainHandler.postDelayed({ markAppPainted() }, 950L)
+                    // Pastikan dashboard/login benar-benar ter-render (bukan teks loading) sebelum iris membuka
+                    pollDomReady(view, 0)
                 }
             }
 
@@ -232,6 +231,23 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun pollDomReady(view: WebView, attempt: Int) {
+        if (appPainted || splashDismissed) return
+        if (attempt >= 12) {
+            markAppPainted()
+            return
+        }
+        view.evaluateJavascript(
+            "(function(){return !!document.querySelector('main.sheet, main.signin, .access .sheet, .offline-card');})()"
+        ) { result ->
+            if (result == "true") {
+                markAppPainted()
+            } else {
+                mainHandler.postDelayed({ pollDomReady(view, attempt + 1) }, 220L)
+            }
+        }
+    }
+
     private fun markAppPainted() {
         if (!appPainted) {
             appPainted = true
@@ -243,18 +259,11 @@ class MainActivity : AppCompatActivity() {
         if (splashDismissed || !appPainted || !minSplashDone) return
         val overlay = splashView ?: return
         splashDismissed = true
-        val liftPx = -24f * resources.displayMetrics.density
-        overlay.animate()
-            .alpha(0f)
-            .translationY(liftPx)
-            .setDuration(280L)
-            .setInterpolator(DecelerateInterpolator())
-            .withEndAction {
-                overlay.stopAnimation()
-                rootContainer.removeView(overlay)
-                splashView = null
-            }
-            .start()
+        // Gunakan transisi circular iris solid (bukan alpha fade) agar tidak ada teks bocor
+        overlay.startIrisExit {
+            rootContainer.removeView(overlay)
+            splashView = null
+        }
     }
 
     /**

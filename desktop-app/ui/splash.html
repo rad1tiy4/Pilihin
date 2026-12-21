@@ -5,247 +5,226 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TimeCraft</title>
     <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-      html,
-      body {
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
         width: 100%;
         height: 100%;
         overflow: hidden;
         font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
         color: #ffffff;
-        background:
-          radial-gradient(66% 52% at 16% 12%, rgba(120, 226, 224, 0.30) 0%, transparent 66%),
-          radial-gradient(58% 48% at 86% 86%, rgba(255, 203, 171, 0.30) 0%, transparent 68%),
-          linear-gradient(155deg, #1b606c 0%, #16444e 54%, #102d36 100%);
+        background: radial-gradient(62% 52% at 50% 48%, #183e4a 0%, #112b33 58%, #0c2026 100%);
         display: grid;
         place-items: center;
       }
-      .card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        width: 100%;
-        max-width: 300px;
-      }
       .stage {
         position: relative;
-        width: 260px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        width: 240px;
+        height: 240px;
+        display: grid;
+        place-items: center;
       }
-      .bubble {
-        align-self: flex-end;
-        margin-right: 6px;
-        margin-bottom: -14px;
-        z-index: 2;
-        padding: 9px 16px;
-        border-radius: 18px 18px 18px 6px;
-        font-size: 0.92rem;
-        font-weight: 800;
-        color: #164751;
-        background: linear-gradient(180deg, #ffffff, #ebf8f7);
-        box-shadow: 0 12px 26px rgba(8, 32, 38, 0.26);
-        transform-origin: left bottom;
-        animation: bubble-pop 460ms cubic-bezier(0.22, 1.35, 0.36, 1) 420ms both;
-      }
-      .window {
-        position: relative;
-        width: 244px;
-        height: 194px;
-        overflow: hidden;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-      }
-      .ledge {
+      .dial {
         position: absolute;
-        left: 16px;
-        right: 16px;
-        bottom: 0;
-        height: 5px;
+        width: 220px;
+        height: 220px;
+        animation: dial-exit 300ms ease 1120ms forwards;
+      }
+      .tick {
+        transform-box: view-box;
+        transform-origin: 110px 110px;
+        animation: tick-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+      .ring {
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        animation: ring-sweep 840ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+      }
+      .shock {
+        transform-box: view-box;
+        transform-origin: 110px 110px;
+        opacity: 0;
+        animation: shockwave 480ms cubic-bezier(0.16, 1, 0.3, 1) 1020ms forwards;
+      }
+      .tile {
+        position: absolute;
+        left: 50%;
+        top: 50%;
         border-radius: 999px;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
-      }
-      svg.piko {
-        width: 236px;
-        height: 200px;
-      }
-      .piko-body {
-        transform-origin: 130px 190px;
-        animation: piko-arrive 700ms cubic-bezier(0.22, 1.24, 0.36, 1) 40ms both;
-      }
-      .piko-head {
-        transform-origin: 130px 142px;
-        animation: head-greet 1.4s ease-in-out 360ms infinite;
-      }
-      .piko-sprout {
-        transform-origin: 130px 62px;
-        animation: sprout-wiggle 0.9s ease-in-out 300ms infinite;
-      }
-      .wave-arm {
-        transform-origin: 176px 156px;
-        animation: hand-wave 0.44s ease-in-out 400ms infinite;
-      }
-      .eyes-open {
-        animation: open-eyes 1.5s linear 440ms both;
-      }
-      .eyes-happy {
-        opacity: 0;
-        animation: happy-eyes 1.5s linear 440ms both;
-      }
-      .spark {
-        transform-box: fill-box;
-        transform-origin: center;
         opacity: 0;
       }
-      .spark-a { animation: spark-pop 680ms ease-out 360ms both; }
-      .spark-b { animation: spark-pop 680ms ease-out 460ms both; }
-      .spark-c { animation: spark-pop 680ms ease-out 540ms both; }
-      .brand-row {
+      .t1 { width: 34px; height: 10px; margin: -5px 0 0 -17px; background: #7ecbb9; animation: pull-1 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 0ms forwards; }
+      .t2 { width: 28px; height: 9px; margin: -4.5px 0 0 -14px; background: #f0f7f7; animation: pull-2 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 45ms forwards; }
+      .t3 { width: 24px; height: 9px; margin: -4.5px 0 0 -12px; background: #ffcbab; animation: pull-3 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 85ms forwards; }
+      .t4 { width: 32px; height: 10px; margin: -5px 0 0 -16px; background: #3b8e9c; animation: pull-4 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 115ms forwards; }
+      .stream {
+        position: absolute;
+        left: 50%;
+        top: calc(50% - 4px);
+        width: 8px;
+        height: 36px;
+        transform: translateX(-50%);
+        opacity: 0;
+        animation: stream-vis 580ms linear 480ms forwards;
+      }
+      .sline {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 2.2px;
+        height: 100%;
+        margin-left: -1.1px;
+        border-radius: 999px;
+        background: #ffcbab;
+        transform-origin: top center;
+        animation: stream-grow 180ms ease-out 480ms both;
+      }
+      .grain {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 3.6px;
+        height: 3.6px;
+        margin-left: -1.8px;
+        border-radius: 50%;
+        background: #ffe8d6;
+        animation: grain-fall 280ms linear infinite;
+      }
+      .g2 { animation-delay: 95ms; }
+      .g3 { animation-delay: 190ms; }
+      .lockup {
+        position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 9px;
-        font-size: 1.52rem;
+        gap: 11px;
+        width: 212px;
+        height: 64px;
+      }
+      .symbol {
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        transform-origin: center center;
+        transform: translate3d(86px, 0, 0) scale(2.15);
+        animation: symbol-dock 520ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms forwards;
+      }
+      .top-funnel { opacity: 0; transform: translate3d(0, -56px, 0); animation: funnel-drop 400ms cubic-bezier(0.16, 1, 0.3, 1) 200ms forwards; }
+      .bot-outline { opacity: 0; animation: outline-life 860ms ease 240ms forwards; }
+      .fill-mask { transform-box: view-box; transform-origin: 128px 238px; transform: scaleY(0); animation: chamber-fill 500ms cubic-bezier(0.22, 1, 0.36, 1) 560ms forwards; }
+      .word-wrap { display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; padding-right: 4px; }
+      .word {
+        font-size: 31px;
         font-weight: 800;
-        letter-spacing: -0.04em;
-        text-shadow: 0 4px 16px rgba(8, 30, 36, 0.28);
-        animation: rise-in 460ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+        line-height: 1.04;
+        letter-spacing: -0.042em;
+        white-space: nowrap;
+        opacity: 0;
+        transform: translate3d(-22px, 0, 0);
+        animation: word-reveal 440ms cubic-bezier(0.16, 1, 0.3, 1) 1220ms forwards;
       }
-      @keyframes piko-arrive {
-        0% { transform: translate3d(0, 148px, 0) scale(0.92, 1.05); }
-        34% { transform: translate3d(0, 54px, 0) scale(1.04, 0.96); }
-        62% { transform: translate3d(0, -14px, 0) scale(0.94, 1.08); }
-        82% { transform: translate3d(0, 5px, 0) scale(1.05, 0.95); }
-        100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+      .rule {
+        width: 100%;
+        height: 2px;
+        margin-top: 5px;
+        border-radius: 999px;
+        background: #ffcbab;
+        transform-origin: left center;
+        transform: scaleX(0);
+        animation: rule-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms forwards;
       }
-      @keyframes hand-wave {
-        0%, 100% { transform: rotate(-16deg); }
-        50% { transform: rotate(24deg); }
+      .date {
+        margin-top: 5px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        color: rgba(224, 240, 242, 0.64);
+        white-space: nowrap;
+        opacity: 0;
+        animation: meta-fade 320ms ease 1380ms forwards;
       }
-      @keyframes head-greet {
-        0%, 100% { transform: rotate(-4deg); }
-        50% { transform: rotate(5deg); }
-      }
-      @keyframes sprout-wiggle {
-        0%, 100% { transform: rotate(-8deg); }
-        50% { transform: rotate(12deg); }
-      }
-      @keyframes open-eyes {
-        0%, 18% { opacity: 1; }
-        20%, 72% { opacity: 0; }
-        75%, 100% { opacity: 1; }
-      }
-      @keyframes happy-eyes {
-        0%, 18% { opacity: 0; }
-        20%, 72% { opacity: 1; }
-        75%, 100% { opacity: 0; }
-      }
-      @keyframes bubble-pop {
-        0% { opacity: 0; transform: scale(0.4) translate3d(-10px, 12px, 0); }
-        70% { opacity: 1; transform: scale(1.06) translate3d(0, -2px, 0); }
-        100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
-      }
-      @keyframes spark-pop {
-        0% { opacity: 0; transform: scale(0.2) translate3d(0, 14px, 0); }
-        45% { opacity: 1; transform: scale(1.15) translate3d(0, -4px, 0); }
-        100% { opacity: 0.75; transform: scale(0.95) translate3d(0, -8px, 0); }
-      }
-      @keyframes rise-in {
-        from { opacity: 0; transform: translate3d(0, 12px, 0); }
-        to { opacity: 1; transform: translate3d(0, 0, 0); }
-      }
+      @keyframes tick-in { from { opacity: 0; transform: scale(0.82); } to { transform: scale(1); } }
+      @keyframes ring-sweep { to { stroke-dashoffset: 0; } }
+      @keyframes dial-exit { to { opacity: 0; transform: scale(0.92); } }
+      @keyframes shockwave { 0% { opacity: 0.6; transform: scale(0.82); } 100% { opacity: 0; transform: scale(2.05); } }
+      @keyframes pull-1 { 0% { opacity: 0; transform: translate3d(-86px, -64px, 0) rotate(-24deg) scale(0.6); } 30% { opacity: 1; transform: translate3d(-74px, -54px, 0) rotate(-18deg) scale(1); } 100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); } }
+      @keyframes pull-2 { 0% { opacity: 0; transform: translate3d(84px, -56px, 0) rotate(22deg) scale(0.6); } 30% { opacity: 1; transform: translate3d(70px, -46px, 0) rotate(16deg) scale(1); } 100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); } }
+      @keyframes pull-3 { 0% { opacity: 0; transform: translate3d(-78px, 54px, 0) rotate(26deg) scale(0.6); } 30% { opacity: 1; transform: translate3d(-66px, 44px, 0) rotate(20deg) scale(1); } 100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); } }
+      @keyframes pull-4 { 0% { opacity: 0; transform: translate3d(84px, 56px, 0) rotate(-20deg) scale(0.6); } 30% { opacity: 1; transform: translate3d(72px, 46px, 0) rotate(-14deg) scale(1); } 100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); } }
+      @keyframes funnel-drop { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+      @keyframes outline-life { 0% { opacity: 0; } 25% { opacity: 0.34; } 100% { opacity: 0.1; } }
+      @keyframes chamber-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+      @keyframes stream-vis { 0% { opacity: 0; } 16% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes stream-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+      @keyframes grain-fall { 0% { transform: translate3d(0, 0, 0); opacity: 1; } 100% { transform: translate3d(0, 32px, 0); opacity: 0.15; } }
+      @keyframes symbol-dock { 0% { transform: translate3d(86px, 0, 0) scale(2.15); } 18% { transform: translate3d(86px, 0, 0) scale(2.32); } 100% { transform: translate3d(0, 0, 0) scale(1); } }
+      @keyframes word-reveal { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+      @keyframes rule-draw { to { transform: scaleX(1); } }
+      @keyframes meta-fade { to { opacity: 1; } }
     </style>
   </head>
   <body>
-    <div class="card">
-      <div class="stage">
-        <div class="bubble"><span id="greet">Halo! 👋</span></div>
-        <div class="window">
-          <svg
-            class="piko"
-            viewBox="0 0 260 220"
-            fill="none"
-            stroke="#244248"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="3.5"
-          >
-            <defs>
-              <linearGradient id="sp-face" x1="130" y1="54" x2="130" y2="188" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#e2f7c9" />
-                <stop offset="1" stop-color="#9cd387" />
-              </linearGradient>
-              <linearGradient id="sp-shell" x1="72" y1="120" x2="188" y2="212" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#9ae2cb" />
-                <stop offset="1" stop-color="#5aaea0" />
-              </linearGradient>
-            </defs>
-            <path class="spark spark-a" d="m48 64 2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5 2.5-6.5Z" fill="#ffedb8" stroke="none" />
-            <path class="spark spark-b" d="m214 54 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="#ffffff" stroke="none" />
-            <circle class="spark spark-c" cx="62" cy="112" r="4" fill="#ffcbab" stroke="none" />
-            <g class="piko-body">
-              <path d="M62 188c2-42 30-70 68-70s66 28 68 70c1 14-10 24-26 24H88c-16 0-27-10-26-24Z" fill="url(#sp-shell)" stroke-width="4" />
-              <rect x="108" y="156" width="44" height="36" rx="10" fill="#fff9e7" stroke="#315e62" stroke-width="3" />
-              <path d="M108 166c0-5.5 4.5-10 10-10h24c5.5 0 10 4.5 10 10v3h-44Z" fill="#f28c70" stroke="none" />
-              <rect x="116" y="175" width="11" height="8" rx="3" fill="#a2d6b5" stroke="none" />
-              <rect x="132" y="175" width="11" height="8" rx="3" fill="#f6c56e" stroke="none" />
-              <path d="M72 172c-12 2-20 11-17 20 3 8 15 10 25 4l8-11Z" fill="#a8db92" />
-              <g class="wave-arm">
-                <path d="M180 156c16-12 29-26 35-42 5-12-5-22-16-17-10 5-19 18-27 33l-5 15Z" fill="#b0e09a" />
-                <path d="M199 109c3 3 5 7 5 11m-9-4c2 3 3 6 3 9" stroke="#76b57c" stroke-width="2.3" />
-              </g>
-              <g class="piko-head">
-                <g class="piko-sprout">
-                  <path d="M130 62c0-15 6-26 16-33" stroke="#4d8873" stroke-width="4" />
-                  <path d="M144 31c-2-12 8-19 20-13-2 12-9 18-20 13Z" fill="#f5be6b" />
-                </g>
-                <ellipse cx="130" cy="112" rx="58" ry="49" fill="url(#sp-face)" stroke-width="4" />
-                <path d="M72 114c-8-3-14 0-15 6 5 5 11 5 17 2" fill="#c7e9a7" stroke-width="2.6" />
-                <path d="M188 114c8-3 14 0 15 6-5 5-11 5-17 2" fill="#c7e9a7" stroke-width="2.6" />
-                <ellipse cx="95" cy="122" rx="9" ry="5" fill="#f08c79" opacity="0.88" stroke="none" />
-                <ellipse cx="165" cy="122" rx="9" ry="5" fill="#f08c79" opacity="0.88" stroke="none" />
-                <g class="eyes-open" stroke="none">
-                  <ellipse cx="108" cy="107" rx="7.2" ry="9.5" fill="#244248" />
-                  <ellipse cx="152" cy="107" rx="7.2" ry="9.5" fill="#244248" />
-                  <circle cx="105.5" cy="103.5" r="2.7" fill="#fffdf1" />
-                  <circle cx="149.5" cy="103.5" r="2.7" fill="#fffdf1" />
-                </g>
-                <g class="eyes-happy" stroke="#244248" stroke-width="4" fill="none">
-                  <path d="M99 109c4-8 14-8 18 0" />
-                  <path d="M143 109c4-8 14-8 18 0" />
-                </g>
-                <path d="M119 125c4 8 18 8 22 0" stroke-width="3.2" />
-              </g>
-            </g>
-          </svg>
-          <div class="ledge"></div>
-        </div>
+    <div class="stage">
+      <svg class="dial" viewBox="0 0 220 220" fill="none" id="dial-svg">
+        <circle class="ring" cx="110" cy="110" r="80" stroke="#FFCBAB" stroke-width="1.75" stroke-linecap="round" pathLength="100" transform="rotate(-90 110 110)" />
+        <circle class="shock" cx="110" cy="110" r="46" stroke="#FFCBAB" stroke-width="1.5" />
+      </svg>
+      <span class="tile t1"></span>
+      <span class="tile t2"></span>
+      <span class="tile t3"></span>
+      <span class="tile t4"></span>
+      <div class="stream">
+        <span class="sline"></span>
+        <span class="grain"></span>
+        <span class="grain g2"></span>
+        <span class="grain g3"></span>
       </div>
-      <div class="brand-row">
-        <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
-          <rect width="64" height="64" rx="16" fill="#226C79" />
-          <path d="M21 15H43L35.4 28.4C34.2 30.5 34.2 33.5 35.4 35.6L43 49H21L28.6 35.6C29.8 33.5 29.8 30.5 28.6 28.4L21 15Z" fill="#FFFFFF" />
-          <path d="M27.6 19.5H36.4L32 27.2L27.6 19.5Z" fill="#226C79" />
-          <path d="M25.6 45.5L32 35.8L38.4 45.5H25.6Z" fill="#D97746" />
+      <div class="lockup">
+        <svg class="symbol" viewBox="0 0 256 256" fill="none">
+          <defs>
+            <clipPath id="bot-fill-clip">
+              <rect class="fill-mask" x="40" y="138" width="176" height="104" />
+            </clipPath>
+          </defs>
+          <path class="top-funnel" d="M 49.9 41.5 A 12 12 0 0 1 58.4 21 L 197.6 21 A 12 12 0 0 1 206.1 41.5 L 136.5 111.1 A 12 12 0 0 1 119.5 111.1 Z M 93.7 51.6 A 4 4 0 0 1 96.5 44.8 L 159.5 44.8 A 4 4 0 0 1 162.3 51.6 L 130.8 83.1 A 4 4 0 0 1 125.2 83.1 Z" fill="#FFFFFF" fill-rule="evenodd" />
+          <path class="bot-outline" d="M 119.5 144.9 A 12 12 0 0 1 136.5 144.9 L 206.1 214.5 A 12 12 0 0 1 197.6 235 L 58.4 235 A 12 12 0 0 1 49.9 214.5 Z" stroke="#FFCBAB" stroke-width="4.5" fill="none" />
+          <path d="M 119.5 144.9 A 12 12 0 0 1 136.5 144.9 L 206.1 214.5 A 12 12 0 0 1 197.6 235 L 58.4 235 A 12 12 0 0 1 49.9 214.5 Z" fill="#FFCBAB" clip-path="url(#bot-fill-clip)" />
         </svg>
-        <span>TimeCraft</span>
+        <div class="word-wrap">
+          <span class="word">TimeCraft</span>
+          <span class="rule"></span>
+          <span class="date" id="date-stamp">TIMECRAFT</span>
+        </div>
       </div>
     </div>
     <script>
       (function () {
-        var h = new Date().getHours();
-        var el = document.getElementById("greet");
-        if (!el) return;
-        if (h >= 4 && h <= 10) el.textContent = "Halo! Pagi! 👋";
-        else if (h >= 11 && h <= 14) el.textContent = "Hai! Siang! 👋";
-        else if (h >= 15 && h <= 18) el.textContent = "Halo! Sore! 👋";
-        else el.textContent = "Hai! Santai dulu! 👋";
+        var svg = document.getElementById("dial-svg");
+        var ns = "http://www.w3.org/2000/svg";
+        for (var i = 0; i < 12; i++) {
+          var a = (i * 30 * Math.PI) / 180 - Math.PI / 2;
+          var card = i % 3 === 0;
+          var r1 = card ? 85 : 90;
+          var r2 = 96;
+          var line = document.createElementNS(ns, "line");
+          line.setAttribute("class", "tick");
+          line.setAttribute("x1", (110 + Math.cos(a) * r1).toFixed(2));
+          line.setAttribute("y1", (110 + Math.sin(a) * r1).toFixed(2));
+          line.setAttribute("x2", (110 + Math.cos(a) * r2).toFixed(2));
+          line.setAttribute("y2", (110 + Math.sin(a) * r2).toFixed(2));
+          line.setAttribute("stroke", "#9FE1DF");
+          line.setAttribute("stroke-width", card ? "1.8" : "1.3");
+          line.setAttribute("stroke-linecap", "round");
+          line.style.opacity = card ? "0.55" : "0.28";
+          line.style.animationDelay = i * 22 + "ms";
+          svg.insertBefore(line, svg.firstChild);
+        }
+        var d = document.getElementById("date-stamp");
+        try {
+          d.textContent = new Intl.DateTimeFormat("id-ID", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short"
+          }).format(new Date()).toUpperCase().replace(/\./g, "").replace(",", " ·");
+        } catch (e) {}
       })();
     </script>
   </body>

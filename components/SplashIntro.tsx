@@ -4,23 +4,24 @@ import { useEffect, useState } from "react";
 
 type SplashPhase = "active" | "leaving" | "done";
 
-function greetingByHour(): string {
-  if (typeof window === "undefined") return "Halo! 👋";
-  const h = new Date().getHours();
-  if (h >= 4 && h <= 10) return "Halo! Pagi! 👋";
-  if (h >= 11 && h <= 14) return "Hai! Siang! 👋";
-  if (h >= 15 && h <= 18) return "Halo! Sore! 👋";
-  return "Hai! Santai dulu! 👋";
-}
+const DIAL_TICKS = Array.from({ length: 12 }, (_, i) => i);
 
 /**
- * Animasi pembuka khusus Web / PWA: Piko tampak depan muncul mengintip dari balik
- * panel kaca, melompat datang, melambai tangan kanan, dan menyapa sesuai jam.
- * Otomatis dilewati di APK Android & Desktop Rust (masing-masing punya splash native Rust 0ms).
+ * Animasi pembuka editorial berbasis simbol resmi TimeCraft ("Jam Pasir Waktu")
+ * khusus Web / PWA (otomatis dilewati di APK Android & Desktop Tauri karena
+ * masing-masing sudah menjalankan splash native 0ms).
+ *
+ * Koreografi:
+ * 1. Dial 12-tick presisi muncul + 4 blok jadwal acak melayang.
+ * 2. Corong atas jam pasir turun; keempat blok tersedot ke leher jam pasir
+ *    dan mengalir sebagai pasir peach mengisi ruang bawah dari bawah ke atas.
+ * 3. Ring presisi mengunci 360°, simbol meluncur ke kiri membuka wordmark
+ *    "TimeCraft" + garis peach + penanda tanggal ringkas monospace.
+ * 4. Layar solid terangkat mulus ke atas (tanpa alpha ghosting).
  */
 export function SplashIntro() {
   const [phase, setPhase] = useState<SplashPhase>("active");
-  const [greeting] = useState<string>(greetingByHour);
+  const [dateStamp, setDateStamp] = useState("TIMECRAFT");
 
   useEffect(() => {
     const root = document.documentElement;
@@ -37,9 +38,24 @@ export function SplashIntro() {
       return () => window.clearTimeout(unmountTimer);
     }
 
+    const labelTimer = window.setTimeout(() => {
+      try {
+        const formatted = new Intl.DateTimeFormat("id-ID", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+        })
+          .format(new Date())
+          .toUpperCase()
+          .replace(/\./g, "")
+          .replace(",", " ·");
+        setDateStamp(formatted);
+      } catch {}
+    }, 0);
+
     const leaveTimer = window.setTimeout(() => {
       setPhase("leaving");
-    }, 1550);
+    }, 1820);
 
     const doneTimer = window.setTimeout(() => {
       try {
@@ -47,9 +63,10 @@ export function SplashIntro() {
       } catch {}
       root.removeAttribute("data-splash");
       setPhase("done");
-    }, 1920);
+    }, 2280);
 
     return () => {
+      window.clearTimeout(labelTimer);
       window.clearTimeout(leaveTimer);
       window.clearTimeout(doneTimer);
     };
@@ -64,146 +81,143 @@ export function SplashIntro() {
       } catch {}
       document.documentElement.removeAttribute("data-splash");
       setPhase("done");
-    }, 280);
+    }, 420);
   }
 
   if (phase === "done") return null;
 
   return (
     <div
-      className={`splash-screen${phase === "leaving" ? " is-leaving" : ""}`}
+      className={`tc-splash${phase === "leaving" ? " is-leaving" : ""}`}
       role="presentation"
       aria-hidden="true"
       onClick={dismissNow}
     >
-      <div className="splash-card">
-        <div className="splash-greet-stage">
-          <div className="splash-bubble" aria-hidden="true">
-            <span>{greeting}</span>
-          </div>
-
-          <div className="splash-window">
-            <svg
-              className="piko-arrive-svg"
-              viewBox="0 0 260 220"
-              fill="none"
-              stroke="#244248"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="3.5"
-            >
-              <defs>
-                <linearGradient id="sp-face" x1="130" y1="54" x2="130" y2="188" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#e2f7c9" />
-                  <stop offset="1" stopColor="#9cd387" />
-                </linearGradient>
-                <linearGradient id="sp-shell" x1="72" y1="120" x2="188" y2="212" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#9ae2cb" />
-                  <stop offset="1" stopColor="#5aaea0" />
-                </linearGradient>
-              </defs>
-
-              {/* Sparkles pop saat Piko melompat */}
-              <path
-                className="sp-spark sp-spark-a"
-                d="m48 64 2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5 2.5-6.5Z"
-                fill="#ffedb8"
-                stroke="none"
+      <div className="tc-splash-stage">
+        {/* Dial presisi 12-tick + ring sapu 360° */}
+        <svg
+          className="tc-splash-dial"
+          viewBox="0 0 220 220"
+          fill="none"
+          aria-hidden="true"
+        >
+          {DIAL_TICKS.map((i) => {
+            const angle = (i * 30 * Math.PI) / 180 - Math.PI / 2;
+            const isCardinal = i % 3 === 0;
+            const rOuter = 96;
+            const rInner = isCardinal ? 85 : 90;
+            const x1 = 110 + Math.cos(angle) * rInner;
+            const y1 = 110 + Math.sin(angle) * rInner;
+            const x2 = 110 + Math.cos(angle) * rOuter;
+            const y2 = 110 + Math.sin(angle) * rOuter;
+            return (
+              <line
+                key={i}
+                className="tc-dial-tick"
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="#9FE1DF"
+                strokeWidth={isCardinal ? "1.8" : "1.3"}
+                strokeLinecap="round"
+                style={{
+                  opacity: isCardinal ? 0.55 : 0.28,
+                  animationDelay: `${i * 22}ms`,
+                }}
               />
-              <path
-                className="sp-spark sp-spark-b"
-                d="m214 54 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"
-                fill="#ffffff"
-                stroke="none"
-              />
-              <circle className="sp-spark sp-spark-c" cx="62" cy="112" r="4" fill="#ffcbab" stroke="none" />
+            );
+          })}
+          <circle
+            className="tc-dial-ring"
+            cx="110"
+            cy="110"
+            r="80"
+            stroke="#FFCBAB"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            pathLength="100"
+            transform="rotate(-90 110 110)"
+          />
+          <circle
+            className="tc-dial-shock"
+            cx="110"
+            cy="110"
+            r="46"
+            stroke="#FFCBAB"
+            strokeWidth="1.5"
+          />
+        </svg>
 
-              {/* Piko tampak depan baru datang & melambai */}
-              <g className="sp-piko-body">
-                {/* Cangkang pastel di belakang bahu */}
-                <path
-                  d="M62 188c2-42 30-70 68-70s66 28 68 70c1 14-10 24-26 24H88c-16 0-27-10-26-24Z"
-                  fill="url(#sp-shell)"
-                  strokeWidth="4"
-                />
-                {/* Pita kalender kecil di dada */}
-                <rect x="108" y="156" width="44" height="36" rx="10" fill="#fff9e7" stroke="#315e62" strokeWidth="3" />
-                <path d="M108 166c0-5.5 4.5-10 10-10h24c5.5 0 10 4.5 10 10v3h-44Z" fill="#f28c70" stroke="none" />
-                <rect x="116" y="175" width="11" height="8" rx="3" fill="#a2d6b5" stroke="none" />
-                <rect x="132" y="175" width="11" height="8" rx="3" fill="#f6c56e" stroke="none" />
+        {/* Empat blok jadwal acak yang tersedot masuk ke jam pasir */}
+        <span className="tc-loose-tile tc-tile-1" />
+        <span className="tc-loose-tile tc-tile-2" />
+        <span className="tc-loose-tile tc-tile-3" />
+        <span className="tc-loose-tile tc-tile-4" />
 
-                {/* Tangan kiri mungil bertumpu di tepi */}
-                <path
-                  d="M72 172c-12 2-20 11-17 20 3 8 15 10 25 4l8-11Z"
-                  fill="#a8db92"
-                />
-
-                {/* Tangan kanan terangkat tinggi melambai menyapa */}
-                <g className="sp-wave-arm">
-                  <path
-                    d="M180 156c16-12 29-26 35-42 5-12-5-22-16-17-10 5-19 18-27 33l-5 15Z"
-                    fill="#b0e09a"
-                  />
-                  <path d="M199 109c3 3 5 7 5 11m-9-4c2 3 3 6 3 9" stroke="#76b57c" strokeWidth="2.3" />
-                </g>
-
-                {/* Kepala bulat tampak depan dengan antena daun */}
-                <g className="sp-head">
-                  <g className="sp-sprout">
-                    <path d="M130 62c0-15 6-26 16-33" stroke="#4d8873" strokeWidth="4" />
-                    <path d="M144 31c-2-12 8-19 20-13-2 12-9 18-20 13Z" fill="#f5be6b" />
-                  </g>
-                  <ellipse cx="130" cy="112" rx="58" ry="49" fill="url(#sp-face)" strokeWidth="4" />
-                  {/* Sirip pipi kanan kiri */}
-                  <path d="M72 114c-8-3-14 0-15 6 5 5 11 5 17 2" fill="#c7e9a7" strokeWidth="2.6" />
-                  <path d="M188 114c8-3 14 0 15 6-5 5-11 5-17 2" fill="#c7e9a7" strokeWidth="2.6" />
-
-                  {/* Pipi merona */}
-                  <ellipse cx="95" cy="122" rx="9" ry="5" fill="#f08c79" opacity="0.88" stroke="none" />
-                  <ellipse cx="165" cy="122" rx="9" ry="5" fill="#f08c79" opacity="0.88" stroke="none" />
-
-                  {/* Mata berbinar (transisi ke mata melengkung senang ^ ^) */}
-                  <g className="sp-eyes-open" stroke="none">
-                    <ellipse cx="108" cy="107" rx="7.2" ry="9.5" fill="#244248" />
-                    <ellipse cx="152" cy="107" rx="7.2" ry="9.5" fill="#244248" />
-                    <circle cx="105.5" cy="103.5" r="2.7" fill="#fffdf1" />
-                    <circle cx="149.5" cy="103.5" r="2.7" fill="#fffdf1" />
-                    <circle cx="110.5" cy="110.5" r="1.2" fill="#fffdf1" opacity="0.78" />
-                    <circle cx="154.5" cy="110.5" r="1.2" fill="#fffdf1" opacity="0.78" />
-                  </g>
-                  <g className="sp-eyes-happy" stroke="#244248" strokeWidth="4" fill="none">
-                    <path d="M99 109c4-8 14-8 18 0" />
-                    <path d="M143 109c4-8 14-8 18 0" />
-                  </g>
-
-                  {/* Senyum ceria */}
-                  <path d="M119 125c4 8 18 8 22 0" strokeWidth="3.2" />
-                </g>
-              </g>
-            </svg>
-            <div className="splash-ledge" />
-          </div>
+        {/* Aliran pasir peach tipis di leher jam pasir */}
+        <div className="tc-sand-stream">
+          <span className="tc-sand-line" />
+          <span className="tc-sand-grain tc-grain-1" />
+          <span className="tc-sand-grain tc-grain-2" />
+          <span className="tc-sand-grain tc-grain-3" />
         </div>
 
-        <div className="splash-brand-row">
+        {/* Horizontal lockup: simbol Jam Pasir Waktu + Wordmark TimeCraft */}
+        <div className="tc-lockup">
           <svg
-            width="28"
-            height="28"
-            viewBox="0 0 64 64"
+            className="tc-symbol"
+            viewBox="0 0 256 256"
             fill="none"
             aria-hidden="true"
           >
-            <rect width="64" height="64" rx="16" fill="#226C79" />
+            <defs>
+              <clipPath id="tc-bot-fill-clip">
+                <rect
+                  className="tc-fill-mask"
+                  x="40"
+                  y="138"
+                  width="176"
+                  height="104"
+                />
+              </clipPath>
+            </defs>
+
+            {/* Corong atas resmi TimeCraft */}
             <path
-              d="M21 15H43L35.4 28.4C34.2 30.5 34.2 33.5 35.4 35.6L43 49H21L28.6 35.6C29.8 33.5 29.8 30.5 28.6 28.4L21 15Z"
+              className="tc-funnel-top"
+              d="M 49.9 41.5 A 12 12 0 0 1 58.4 21 L 197.6 21 A 12 12 0 0 1 206.1 41.5 L 136.5 111.1 A 12 12 0 0 1 119.5 111.1 Z M 93.7 51.6 A 4 4 0 0 1 96.5 44.8 L 159.5 44.8 A 4 4 0 0 1 162.3 51.6 L 130.8 83.1 A 4 4 0 0 1 125.2 83.1 Z"
               fill="#FFFFFF"
+              fillRule="evenodd"
             />
-            <path d="M27.6 19.5H36.4L32 27.2L27.6 19.5Z" fill="#226C79" />
-            <path d="M25.6 45.5L32 35.8L38.4 45.5H25.6Z" fill="#D97746" />
+
+            {/* Wireframe ruang bawah */}
+            <path
+              className="tc-chamber-outline"
+              d="M 119.5 144.9 A 12 12 0 0 1 136.5 144.9 L 206.1 214.5 A 12 12 0 0 1 197.6 235 L 58.4 235 A 12 12 0 0 1 49.9 214.5 Z"
+              stroke="#FFCBAB"
+              strokeWidth="4.5"
+              fill="none"
+            />
+
+            {/* Isi ruang bawah naik dari dasar ke puncak */}
+            <path
+              d="M 119.5 144.9 A 12 12 0 0 1 136.5 144.9 L 206.1 214.5 A 12 12 0 0 1 197.6 235 L 58.4 235 A 12 12 0 0 1 49.9 214.5 Z"
+              fill="#FFCBAB"
+              clipPath="url(#tc-bot-fill-clip)"
+            />
           </svg>
-          <span>TimeCraft</span>
+
+          <div className="tc-wordmark-wrap">
+            <span className="tc-wordmark">TimeCraft</span>
+            <span className="tc-rule" />
+            <span className="tc-date-stamp" suppressHydrationWarning>
+              {dateStamp}
+            </span>
+          </div>
         </div>
       </div>
+      <span className="tc-curtain-rim" />
     </div>
   );
 }

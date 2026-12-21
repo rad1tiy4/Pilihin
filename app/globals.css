@@ -991,8 +991,8 @@ h3 {
   }
 }
 
-/* Opening Piko Greeting Splash Screen (Web / PWA) — 100% GPU Transform/Opacity */
-.splash-screen {
+/* Editorial TimeCraft Hourglass Splash (Web / PWA) — Zero Blur, 60-120fps Compositor */
+.tc-splash {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -1001,236 +1001,280 @@ h3 {
   overflow: hidden;
   padding: 24px;
   background:
-    radial-gradient(66% 52% at 16% 12%, rgb(120 226 224 / 30%) 0%, transparent 66%),
-    radial-gradient(58% 48% at 86% 86%, rgb(255 203 171 / 30%) 0%, transparent 68%),
-    linear-gradient(155deg, #1b606c 0%, #16444e 54%, #102d36 100%);
+    radial-gradient(62% 52% at 50% 48%, #183e4a 0%, #112b33 58%, #0c2026 100%);
   color: #ffffff;
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  transition:
-    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 0, 0);
+  transition: transform 440ms cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
 }
-html[data-splash="1"] .splash-screen {
+html[data-splash="1"] .tc-splash {
   display: grid;
 }
-.splash-screen.is-leaving {
-  opacity: 0;
-  transform: translate3d(0, -14px, 0) scale(1.03);
+.tc-splash.is-leaving {
+  transform: translate3d(0, -102%, 0);
   pointer-events: none;
 }
-.splash-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 14px;
-  width: 100%;
-  max-width: 300px;
-}
-.splash-greet-stage {
-  position: relative;
-  width: 260px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.splash-bubble {
-  position: relative;
-  align-self: flex-end;
-  margin-right: 4px;
-  margin-bottom: -14px;
-  z-index: 2;
-  padding: 9px 16px;
-  border-radius: 18px 18px 18px 6px;
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  color: #164751;
-  background: linear-gradient(180deg, #ffffff, #ebf8f7);
-  box-shadow: 0 12px 26px rgb(8 32 38 / 26%);
-  transform-origin: left bottom;
-  animation: sp-bubble-pop 460ms cubic-bezier(0.22, 1.35, 0.36, 1) 460ms both;
-}
-.splash-window {
-  position: relative;
-  width: 244px;
-  height: 194px;
-  overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.splash-ledge {
+.tc-curtain-rim {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  left: 0;
+  right: 0;
   bottom: 0;
-  height: 5px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffcbab 20%, #ffcbab 80%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.tc-splash.is-leaving .tc-curtain-rim {
+  opacity: 1;
+}
+.tc-splash-stage {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  display: grid;
+  place-items: center;
+}
+.tc-splash-dial {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+  animation: tc-dial-exit 300ms ease 1120ms forwards;
+}
+.tc-dial-tick {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  animation: tc-tick-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.tc-dial-ring {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: tc-ring-sweep 840ms cubic-bezier(0.22, 1, 0.36, 1) 280ms forwards;
+}
+.tc-dial-shock {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  opacity: 0;
+  animation: tc-shockwave 480ms cubic-bezier(0.16, 1, 0.3, 1) 1020ms forwards;
+}
+.tc-loose-tile {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 58%), transparent);
-}
-.piko-arrive-svg {
-  width: 236px;
-  height: 200px;
-  display: block;
-}
-.sp-piko-body {
-  transform-origin: 130px 190px;
-  animation: sp-piko-arrive 720ms cubic-bezier(0.22, 1.24, 0.36, 1) 40ms both;
-}
-.sp-head {
-  transform-origin: 130px 142px;
-  animation: sp-head-greet 1.4s ease-in-out 360ms infinite;
-}
-.sp-sprout {
-  transform-origin: 130px 62px;
-  animation: sp-sprout-wiggle 0.9s ease-in-out 300ms infinite;
-}
-.sp-wave-arm {
-  transform-origin: 176px 156px;
-  animation: sp-hand-wave 0.44s ease-in-out 420ms infinite;
-}
-.sp-eyes-open {
-  animation: sp-open-eyes 1.5s linear 460ms both;
-}
-.sp-eyes-happy {
-  opacity: 0;
-  animation: sp-happy-eyes 1.5s linear 460ms both;
-}
-.sp-spark {
-  transform-box: fill-box;
-  transform-origin: center;
+  pointer-events: none;
   opacity: 0;
 }
-.sp-spark-a {
-  animation: sp-spark-pop 680ms ease-out 380ms both;
+.tc-tile-1 {
+  width: 34px;
+  height: 10px;
+  margin: -5px 0 0 -17px;
+  background: #7ecbb9;
+  animation: tc-tile-pull-1 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 0ms forwards;
 }
-.sp-spark-b {
-  animation: sp-spark-pop 680ms ease-out 480ms both;
+.tc-tile-2 {
+  width: 28px;
+  height: 9px;
+  margin: -4.5px 0 0 -14px;
+  background: #f0f7f7;
+  animation: tc-tile-pull-2 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 45ms forwards;
 }
-.sp-spark-c {
-  animation: sp-spark-pop 680ms ease-out 560ms both;
+.tc-tile-3 {
+  width: 24px;
+  height: 9px;
+  margin: -4.5px 0 0 -12px;
+  background: #ffcbab;
+  animation: tc-tile-pull-3 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 85ms forwards;
 }
-.splash-brand-row {
+.tc-tile-4 {
+  width: 32px;
+  height: 10px;
+  margin: -5px 0 0 -16px;
+  background: #3b8e9c;
+  animation: tc-tile-pull-4 620ms cubic-bezier(0.55, 0.08, 0.68, 0.53) 115ms forwards;
+}
+.tc-sand-stream {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 36px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  animation: tc-stream-vis 580ms linear 480ms forwards;
+}
+.tc-sand-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2.2px;
+  height: 100%;
+  margin-left: -1.1px;
+  border-radius: 999px;
+  background: #ffcbab;
+  transform-origin: top center;
+  animation: tc-stream-grow 180ms ease-out 480ms both;
+}
+.tc-sand-grain {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3.6px;
+  height: 3.6px;
+  margin-left: -1.8px;
+  border-radius: 50%;
+  background: #ffe8d6;
+  animation: tc-grain-fall 280ms linear infinite;
+}
+.tc-grain-2 {
+  animation-delay: 95ms;
+}
+.tc-grain-3 {
+  animation-delay: 190ms;
+}
+.tc-lockup {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 1.52rem;
+  gap: 11px;
+  width: 212px;
+  height: 64px;
+}
+.tc-symbol {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  transform-origin: center center;
+  transform: translate3d(86px, 0, 0) scale(2.15);
+  animation: tc-symbol-dock 520ms cubic-bezier(0.22, 1, 0.36, 1) 1100ms forwards;
+}
+.tc-funnel-top {
+  opacity: 0;
+  transform: translate3d(0, -56px, 0);
+  animation: tc-funnel-drop 400ms cubic-bezier(0.16, 1, 0.3, 1) 200ms forwards;
+}
+.tc-chamber-outline {
+  opacity: 0;
+  animation: tc-outline-life 860ms ease 240ms forwards;
+}
+.tc-fill-mask {
+  transform-box: view-box;
+  transform-origin: 128px 238px;
+  transform: scaleY(0);
+  animation: tc-chamber-fill 500ms cubic-bezier(0.22, 1, 0.36, 1) 560ms forwards;
+}
+.tc-wordmark-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding-right: 4px;
+}
+.tc-wordmark {
+  font-size: 1.92rem;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  line-height: 1.04;
+  letter-spacing: -0.042em;
   color: #ffffff;
-  text-shadow: 0 4px 16px rgb(8 30 36 / 28%);
-  animation: sp-brand-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-22px, 0, 0);
+  animation: tc-word-reveal 440ms cubic-bezier(0.16, 1, 0.3, 1) 1220ms forwards;
 }
-@keyframes sp-piko-arrive {
-  0% {
-    transform: translate3d(0, 148px, 0) scale(0.92, 1.05);
-  }
-  34% {
-    transform: translate3d(0, 54px, 0) scale(1.04, 0.96);
-  }
-  62% {
-    transform: translate3d(0, -14px, 0) scale(0.94, 1.08);
-  }
-  82% {
-    transform: translate3d(0, 5px, 0) scale(1.05, 0.95);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1, 1);
-  }
+.tc-rule {
+  width: 100%;
+  height: 2px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: #ffcbab;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: tc-rule-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms forwards;
 }
-@keyframes sp-hand-wave {
-  0%,
-  100% {
-    transform: rotate(-16deg);
-  }
-  50% {
-    transform: rotate(24deg);
-  }
+.tc-date-stamp {
+  margin-top: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  color: rgb(224 240 242 / 64%);
+  white-space: nowrap;
+  opacity: 0;
+  animation: tc-meta-fade 320ms ease 1380ms forwards;
 }
-@keyframes sp-head-greet {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
+@keyframes tc-tick-in {
+  from { opacity: 0; transform: scale(0.82); }
+  to { transform: scale(1); }
 }
-@keyframes sp-sprout-wiggle {
-  0%,
-  100% {
-    transform: rotate(-8deg);
-  }
-  50% {
-    transform: rotate(12deg);
-  }
+@keyframes tc-ring-sweep {
+  to { stroke-dashoffset: 0; }
 }
-@keyframes sp-open-eyes {
-  0%,
-  18% {
-    opacity: 1;
-  }
-  20%,
-  72% {
-    opacity: 0;
-  }
-  75%,
-  100% {
-    opacity: 1;
-  }
+@keyframes tc-dial-exit {
+  to { opacity: 0; transform: scale(0.92); }
 }
-@keyframes sp-happy-eyes {
-  0%,
-  18% {
-    opacity: 0;
-  }
-  20%,
-  72% {
-    opacity: 1;
-  }
-  75%,
-  100% {
-    opacity: 0;
-  }
+@keyframes tc-shockwave {
+  0% { opacity: 0.6; transform: scale(0.82); }
+  100% { opacity: 0; transform: scale(2.05); }
 }
-@keyframes sp-bubble-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.4) translate3d(-10px, 12px, 0);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.06) translate3d(0, -2px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0);
-  }
+@keyframes tc-tile-pull-1 {
+  0% { opacity: 0; transform: translate3d(-86px, -64px, 0) rotate(-24deg) scale(0.6); }
+  30% { opacity: 1; transform: translate3d(-74px, -54px, 0) rotate(-18deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); }
 }
-@keyframes sp-spark-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.2) translate3d(0, 14px, 0);
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1.15) translate3d(0, -4px, 0);
-  }
-  100% {
-    opacity: 0.75;
-    transform: scale(0.95) translate3d(0, -8px, 0);
-  }
+@keyframes tc-tile-pull-2 {
+  0% { opacity: 0; transform: translate3d(84px, -56px, 0) rotate(22deg) scale(0.6); }
+  30% { opacity: 1; transform: translate3d(70px, -46px, 0) rotate(16deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); }
 }
-@keyframes sp-brand-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+@keyframes tc-tile-pull-3 {
+  0% { opacity: 0; transform: translate3d(-78px, 54px, 0) rotate(26deg) scale(0.6); }
+  30% { opacity: 1; transform: translate3d(-66px, 44px, 0) rotate(20deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); }
+}
+@keyframes tc-tile-pull-4 {
+  0% { opacity: 0; transform: translate3d(84px, 56px, 0) rotate(-20deg) scale(0.6); }
+  30% { opacity: 1; transform: translate3d(72px, 46px, 0) rotate(-14deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.22); }
+}
+@keyframes tc-funnel-drop {
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes tc-outline-life {
+  0% { opacity: 0; }
+  25% { opacity: 0.34; }
+  100% { opacity: 0.1; }
+}
+@keyframes tc-chamber-fill {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes tc-stream-vis {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tc-stream-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes tc-grain-fall {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  100% { transform: translate3d(0, 32px, 0); opacity: 0.15; }
+}
+@keyframes tc-symbol-dock {
+  0% { transform: translate3d(86px, 0, 0) scale(2.15); }
+  18% { transform: translate3d(86px, 0, 0) scale(2.32); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes tc-word-reveal {
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes tc-rule-draw {
+  to { transform: scaleX(1); }
+}
+@keyframes tc-meta-fade {
+  to { opacity: 1; }
 }

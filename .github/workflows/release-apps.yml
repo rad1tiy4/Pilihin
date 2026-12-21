@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (default v1.2.1)"
+        description: "Release tag (default v1.3.0)"
         required: false
-        default: "v1.2.1"
+        default: "v1.3.0"
 
 permissions:
   contents: write
@@ -166,12 +166,12 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || 'v1.2.1' }}
+          TAG: ${{ github.event.inputs.tag || 'v1.3.0' }}
         run: |
-          NOTES="Rilis **TimeCraft $TAG** — super halus tanpa lag & animasi sapaan baru Piko!
+          NOTES="Rilis **TimeCraft $TAG** — animasi pembuka editorial **Jam Pasir Waktu** baru!
 
-          - **Android (\`TimeCraft-Android.apk\`):** Splash screen 100% native GPU Canvas (0ms, tanpa WebView kedua!) digerakkan mesin fisika **Rust JNI**, animasi baru Piko mengintip → melompat → melambai menyapa sesuai waktu, transisi tab instan tanpa kedip putih, plus **pilih akun Google langsung di dalam aplikasi**.
-          - **Windows (\`TimeCraft-Setup.exe\`):** Aplikasi desktop **100% Rust + Tauri v2** (~1,4 MB, buka instan) dengan animasi sapaan baru Piko & login Google otomatis kembali ke aplikasi.
+          - **Android (\`TimeCraft-Android.apk\`):** Animasi pembuka baru 100% vektor presisi di GPU Canvas (4 blok jadwal tersedot masuk ke jam pasir → pasir peach mengisi ruang bawah → ring 360° mengunci → lockup TimeCraft + transisi circular iris tanpa teks loading bocor).
+          - **Windows (\`TimeCraft-Setup.exe\`):** Animasi pembuka **Jam Pasir Waktu** yang sama, ukuran super ringan (~1,4 MB), buka instan.
 
           Seluruh jadwal tersinkron langsung dengan [TimeCraft Web](https://pilihin.raditiaradtia853.workers.dev)."
 

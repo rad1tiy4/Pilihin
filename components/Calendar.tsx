@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Repeat } from "lucide-react";
 import { useLiquidPill } from "./useLiquidPill";
 import {
   type Block,
@@ -195,7 +195,15 @@ export function PlannerCalendar({
                         key={b.activity.id}
                       >
                         <span>
-                          {timeLabel(b.start)} {b.activity.title}
+                          {timeLabel(b.start)}{" "}
+                          {b.activity.series && (
+                            <Repeat
+                              size={10}
+                              className="cal-repeat"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {b.activity.title}
                         </span>
                       </span>
                     ))}

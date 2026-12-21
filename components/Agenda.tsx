@@ -12,6 +12,7 @@ import {
   CircleCheck,
   CalendarOff,
   ArrowRight,
+  Repeat,
 } from "lucide-react";
 import {
   DAY,
@@ -23,6 +24,8 @@ import {
   occupiedMinutes,
   partOfDay,
   periods,
+  repeatLabel,
+  repeatShortLabel,
   scheduleLabel,
   timeLabel,
 } from "@/lib/planner";
@@ -85,17 +88,28 @@ function ActivityRow({
         <span className="event-title">
           <strong>{a.title}</strong>
           <span className="event-meta">
-            {block ? (
-              <>
-                {timeLabel(block.start)} – {timeLabel(block.end)}
-                {prefix && <span> · {prefix}</span>}
-              </>
-            ) : s ? (
-              <>
-                {dateLabel(s.date, "short")} · {scheduleLabel(s)}
-              </>
-            ) : (
-              "Belum dijadwalkan"
+            <span>
+              {block ? (
+                <>
+                  {timeLabel(block.start)} – {timeLabel(block.end)}
+                  {prefix && <span> · {prefix}</span>}
+                </>
+              ) : s ? (
+                <>
+                  {dateLabel(s.date, "short")} · {scheduleLabel(s)}
+                </>
+              ) : (
+                "Belum dijadwalkan"
+              )}
+            </span>
+            {a.series && (
+              <span
+                className="repeat-tag"
+                title={repeatLabel(a.series.rule, s?.date ?? "")}
+              >
+                <Repeat size={11} aria-hidden="true" />
+                {repeatShortLabel(a.series.rule)}
+              </span>
             )}
           </span>
           {a.note && <span className="event-note">{a.note}</span>}

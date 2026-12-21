@@ -4,11 +4,13 @@ import test from "node:test";
 import {
   AUTO_FILL_RECENT_WEIGHT,
   DAY,
+  REPEAT_LIMIT,
   activityWeight,
   alignSlotStart,
   buildAutoFillPlan,
   conflicts,
   datesFor,
+  daysBetween,
   freeWindows,
   indexDays,
   isSchedule,
@@ -17,10 +19,16 @@ import {
   minDate,
   minutesOf,
   moveMonth,
+  newSeriesId,
   nextStart,
   occupiedMinutes,
   pickAutoFillActivity,
+  planSeriesEdit,
+  repeatDates,
+  repeatLabel,
+  repeatShortLabel,
   scheduleLabel,
+  seriesFollowing,
   shiftDay,
   spontaneousCandidatesForWindow,
   timeLabel,
@@ -412,4 +420,219 @@ test("spontaneous candidates adapt to time of day, duration, and vibe without to
   });
   assert.equal(plan.length, 1);
   assert.deepEqual(plan[0].schedule, { date: today, start: 1265, end: 1295 });
+});
+
+test("recurring header round-trips cleanly and rejects malformed series tags", () => {
+  const sid = newSeriesId();
+  assert.match(sid, /^[a-z0-9]{4,16}$/);
+
+  for (const rule of ["daily", "weekdays", "weekly"]) {
+    const input = {
+      title: "Olahraga pagi",
+      note: "Pakai sepatu lari\nBawa air",
+      schedule: slot(360, 420),
+      series: { id: sid, rule },
+    };
+    const row = { id: "rec-1", is_completed: true, ...toFields(input) };
+    const out = toActivity(row);
+    assert.deepEqual(out, { id: "rec-1", completed: true, ...input });
+    assert.ok(repeatLabel(rule, today).length > 0);
+    assert.ok(repeatShortLabel(rule).length > 0);
+  }
+
+  // Non-recurring items keep `series` omitted
+  const plain = toActivity({
+    id: "plain",
+    is_completed: false,
+    ...toFields(entry("Sekali saja", slot(600, 660))),
+  });
+  assert.equal("series" in plain, false);
+
+  // Unscheduling drops any stale series tag cleanly
+  const unscheduled = toActivity({
+    id: "u1",
+    is_completed: false,
+    ...toFields({
+      title: "Lepas seri",
+      note: "Catatan",
+      schedule: null,
+      series: { id: sid, rule: "daily" },
+    }),
+  });
+  assert.equal(unscheduled.schedule, null);
+  assert.equal("series" in unscheduled, false);
+
+  // Malformed series tags stay unscheduled with note preserved verbatim
+  for (const badNote of [
+    "[pilihin:agenda:1 2026-12-31 480 540 r:monthly:abcd1234]\nTeks",
+    "[pilihin:agenda:1 2026-12-31 480 540 r:daily:ab]\nTeks",
+    "[pilihin:agenda:1 2026-12-31 480 540 r:daily:BAD_ID]\nTeks",
+  ]) {
+    const out = toActivity({
+      id: "bad",
+      title: "Lama",
+      notes: badNote,
+      is_completed: false,
+    });
+    assert.equal(out.schedule, null);
+    assert.equal(out.note, badNote);
+    assert.equal("series" in out, false);
+  }
+
+  // Invalid series ID fails explicitly before saving
+  assert.throws(() =>
+    toFields({
+      title: "Invalid",
+      note: "",
+      schedule: slot(480, 540),
+      series: { id: "BAD!", rule: "daily" },
+    }),
+  );
+});
+
+test("repeatDates respects daily, weekdays, weekly, leap days, boundaries, and REPEAT_LIMIT", () => {
+  assert.deepEqual(repeatDates("2026-02-30", "daily", 2), []);
+  assert.deepEqual(repeatDates(today, "daily", 0), []);
+  assert.deepEqual(repeatDates(maxDate, "daily", 2), [maxDate]);
+
+  // 2026-12-31 is Thursday
+  assert.deepEqual(repeatDates("2026-12-31", "daily", 1), [
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+  ]);
+  // Weekdays skips Sat (02) and Sun (03)
+  assert.deepEqual(repeatDates("2026-12-31", "weekdays", 1), [
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+  ]);
+  // Starting on Saturday keeps anchor then follows Mon-Fri
+  assert.deepEqual(repeatDates("2027-01-02", "weekdays", 1), [
+    "2027-01-02",
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08",
+  ]);
+  // Weekly steps +7 days exactly
+  assert.deepEqual(repeatDates("2024-02-29", "weekly", 3), [
+    "2024-02-29",
+    "2024-03-07",
+    "2024-03-14",
+  ]);
+  // Leap year daily rollover
+  assert.deepEqual(repeatDates("2024-02-28", "daily", 1).slice(0, 3), [
+    "2024-02-28",
+    "2024-02-29",
+    "2024-03-01",
+  ]);
+  // Capped at REPEAT_LIMIT (60)
+  const capped = repeatDates(today, "daily", 12);
+  assert.equal(capped.length, REPEAT_LIMIT);
+  assert.equal(daysBetween(capped[0], capped.at(-1)), REPEAT_LIMIT - 1);
+});
+
+test("seriesFollowing and planSeriesEdit target only matching future occurrences and guard bounds", () => {
+  const s1 = { id: "series1a", rule: "weekly" };
+  const s2 = { id: "series2b", rule: "weekly" };
+  const past = {
+    id: "p1",
+    title: "Latihan",
+    note: "",
+    completed: true,
+    schedule: slot(480, 540, "2026-12-17"),
+    series: s1,
+  };
+  const anchor = {
+    id: "a1",
+    title: "Latihan",
+    note: "",
+    completed: false,
+    schedule: slot(480, 540, "2026-12-24"),
+    series: s1,
+  };
+  const next1 = {
+    id: "n1",
+    title: "Latihan",
+    note: "",
+    completed: false,
+    schedule: slot(480, 540, "2026-12-31"),
+    series: s1,
+  };
+  const other = {
+    id: "o1",
+    title: "Seri lain",
+    note: "",
+    completed: false,
+    schedule: slot(480, 540, "2026-12-31"),
+    series: s2,
+  };
+
+  const following = seriesFollowing([next1, other, past, anchor], anchor);
+  assert.deepEqual(
+    following.map((a) => a.id),
+    ["a1", "n1"],
+  );
+
+  // Move anchor +1 day and shift time to 09:00–10:30
+  const plan = planSeriesEdit([next1, other, past, anchor], anchor, {
+    title: "Latihan sore",
+    note: "Lapangan",
+    schedule: slot(540, 630, "2026-12-25"),
+    series: s1,
+  });
+  assert.deepEqual(plan, [
+    {
+      id: "a1",
+      input: {
+        title: "Latihan sore",
+        note: "Lapangan",
+        schedule: slot(540, 630, "2026-12-25"),
+        series: s1,
+      },
+    },
+    {
+      id: "n1",
+      input: {
+        title: "Latihan sore",
+        note: "Lapangan",
+        schedule: slot(540, 630, "2027-01-01"),
+        series: s1,
+      },
+    },
+  ]);
+
+  // Shifting beyond maxDate throws a clear error instead of corrupting dates
+  const lateA = {
+    id: "la",
+    title: "Akhir",
+    note: "",
+    completed: false,
+    schedule: slot(480, 540, "9999-12-24"),
+    series: s1,
+  };
+  const lateB = {
+    id: "lb",
+    title: "Akhir",
+    note: "",
+    completed: false,
+    schedule: slot(480, 540, "9999-12-31"),
+    series: s1,
+  };
+  assert.throws(() =>
+    planSeriesEdit([lateA, lateB], lateA, {
+      title: "Akhir",
+      note: "",
+      schedule: slot(480, 540, "9999-12-25"),
+      series: s1,
+    }),
+  );
 });

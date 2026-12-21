@@ -136,6 +136,15 @@ export function useActivities(initialItems: Item[], userId: string | null) {
     [items],
   );
 
+  function mergeRows(previous: Item[], rows: readonly Item[]) {
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const next = previous.map((item) => byId.get(item.id) ?? item);
+    for (const row of rows) {
+      if (!previous.some((item) => item.id === row.id)) next.unshift(row);
+    }
+    return next;
+  }
+
   async function saveMany(
     entries: readonly {
       input: ActivityInput;
@@ -165,24 +174,49 @@ export function useActivities(initialItems: Item[], userId: string | null) {
           : await storage.createItem({ ...fields, category: "tugas" });
         updatedRows.push(row);
       }
-      setItems((previous) => {
-        const byId = new Map(updatedRows.map((row) => [row.id, row]));
-        const next = previous.map((item) => byId.get(item.id) ?? item);
-        for (const row of updatedRows) {
-          if (!previous.some((item) => item.id === row.id)) next.unshift(row);
-        }
-        return next;
-      });
+      setItems((previous) => mergeRows(previous, updatedRows));
     } catch (error) {
       if (updatedRows.length > 0) {
-        setItems((previous) => {
-          const byId = new Map(updatedRows.map((row) => [row.id, row]));
-          return previous.map((item) => byId.get(item.id) ?? item);
-        });
+        setItems((previous) => mergeRows(previous, updatedRows));
+        refreshPending.current = true;
       }
       if (error instanceof Error && !/fetch|network/i.test(error.message))
         throw error;
       throw new Error("Perubahan belum tersimpan. Cek koneksi dan coba lagi.");
+    } finally {
+      writing.current = false;
+      setBusy(false);
+      if (refreshPending.current) {
+        refreshPending.current = false;
+        void refresh();
+      }
+    }
+  }
+
+  async function removeMany(ids: readonly string[]) {
+    if (!ids.length) return;
+    if (writing.current)
+      throw new Error("Tunggu sebentar, perubahan masih disimpan.");
+    writing.current = true;
+    revision.current++;
+    setBusy(true);
+    const removed = new Set<string>();
+    try {
+      for (const id of ids) {
+        await storage.deleteItem(id);
+        removed.add(id);
+      }
+      setItems((previous) => previous.filter((item) => !removed.has(item.id)));
+    } catch (error) {
+      if (removed.size > 0) {
+        setItems((previous) =>
+          previous.filter((item) => !removed.has(item.id)),
+        );
+        refreshPending.current = true;
+      }
+      if (error instanceof Error && !/fetch|network/i.test(error.message))
+        throw error;
+      throw new Error("Sebagian jadwal belum terhapus. Cek koneksi dan coba lagi.");
     } finally {
       writing.current = false;
       setBusy(false);
@@ -211,6 +245,7 @@ export function useActivities(initialItems: Item[], userId: string | null) {
           : storage.createItem({ ...payload, category: "tugas" });
       }),
     saveMany,
+    removeMany,
     toggle: (activity: Activity) =>
       write(async () =>
         storage.toggleItemCompletion(activity.id, !activity.completed),

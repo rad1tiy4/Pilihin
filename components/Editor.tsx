@@ -7,20 +7,31 @@ import {
   TriangleAlert,
   CalendarClock,
   Check,
+  Repeat,
 } from "lucide-react";
 import {
   conflicts,
+  dateLabel,
   DAY,
   durationLabel,
   isSchedule,
   maxDate,
   minDate,
   minutesOf,
+  newSeriesId,
+  planSeriesEdit,
+  REPEAT_LIMIT,
+  repeatDates,
+  repeatLabel,
   scheduleLabel,
+  seriesFollowing,
   timeLabel,
+  validDay,
+  weekdayIndex,
   type Activity,
   type ActivityInput,
   type Block,
+  type RepeatRule,
   type Schedule,
 } from "@/lib/planner";
 import { Dialog } from "./Dialog";
@@ -36,32 +47,56 @@ export type Draft = {
 
 type Props = {
   draft: Draft;
+  activities: readonly Activity[];
   days: Map<string, Block[]>;
   busy: boolean;
   onClose: () => void;
   onSave: (data: ActivityInput, id?: string) => Promise<void>;
+  onSaveSeries: (
+    entries: { input: ActivityInput; id?: string }[],
+    notice: string,
+  ) => Promise<void>;
   onRemove: (activity: Activity) => Promise<void>;
+  onRemoveMany: (ids: readonly string[], notice: string) => Promise<void>;
   onCopy: (data: ActivityInput) => void;
 };
+type RepeatChoice = "none" | RepeatRule;
+type EditScope = "one" | "following";
+const repeatOptions: readonly { id: RepeatChoice; label: string }[] = [
+  { id: "none", label: "Sekali" },
+  { id: "daily", label: "Harian" },
+  { id: "weekdays", label: "Hari kerja" },
+  { id: "weekly", label: "Mingguan" },
+];
+const weekSpans = [2, 4, 8, 12] as const;
+
 function inputTime(minutes: number) {
   return timeLabel(minutes % DAY);
 }
 export function Editor({
   draft,
+  activities,
   days,
   busy,
   onClose,
   onSave,
+  onSaveSeries,
   onRemove,
+  onRemoveMany,
   onCopy,
 }: Props) {
   const { activity, slot } = draft;
+  const existingSeries = activity?.series ?? null;
   const [title, setTitle] = useState(activity?.title ?? draft.title ?? "");
   const [note, setNote] = useState(activity?.note ?? draft.note ?? "");
   const [timed, setTimed] = useState(!draft.untimed);
   const [date, setDate] = useState(slot.date);
   const [start, setStart] = useState(inputTime(slot.start));
   const [end, setEnd] = useState(inputTime(slot.end));
+  const [repeat, setRepeat] = useState<RepeatChoice>("none");
+  const [weeks, setWeeks] = useState<number>(4);
+  const [editScope, setEditScope] = useState<EditScope>("one");
+  const [deleteScope, setDeleteScope] = useState<EditScope>("one");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const startMin = minutesOf(start),
@@ -72,12 +107,99 @@ export function Editor({
     end: endMin + (endMin < startMin ? DAY : 0),
   };
   const valid = isSchedule(schedule);
-  const clashes = timed && valid ? conflicts(days, schedule, activity?.id) : [];
   const length = valid ? schedule.end - startMin : 0;
+
+  const following =
+    activity && existingSeries ? seriesFollowing(activities, activity) : [];
+  const seriesCount = following.length;
+  const creatingSeries = timed && !existingSeries && repeat !== "none";
+  const plannedDates =
+    creatingSeries && valid ? repeatDates(date, repeat, weeks) : [];
+  const isCapped =
+    creatingSeries && repeat === "daily" && weeks * 7 > REPEAT_LIMIT;
+  const startsOnWeekend =
+    creatingSeries &&
+    repeat === "weekdays" &&
+    validDay(date) &&
+    [0, 6].includes(weekdayIndex(date));
+
+  let seriesEditPlan: { id: string; input: ActivityInput }[] | null = null;
+  let rangeError = "";
+  if (
+    activity &&
+    existingSeries &&
+    timed &&
+    valid &&
+    editScope === "following" &&
+    seriesCount > 1
+  ) {
+    try {
+      seriesEditPlan = planSeriesEdit(activities, activity, {
+        title,
+        note,
+        schedule,
+        series: existingSeries,
+      });
+    } catch (e) {
+      rangeError =
+        e instanceof Error
+          ? e.message
+          : "Sebagian tanggal berulang melewati batas kalender.";
+    }
+  }
+
+  let clashCount = 0;
+  let firstClash: { date: string; item: Activity } | null = null;
+  if (timed && valid) {
+    if (creatingSeries && plannedDates.length > 0) {
+      for (const d of plannedDates) {
+        const found = conflicts(
+          days,
+          { date: d, start: startMin, end: schedule.end },
+          activity?.id,
+        );
+        if (found.length) {
+          clashCount++;
+          if (!firstClash) firstClash = { date: d, item: found[0] };
+        }
+      }
+    } else if (seriesEditPlan) {
+      const ownIds = new Set(following.map((f) => f.id));
+      for (const item of seriesEditPlan) {
+        const s = item.input.schedule!;
+        const found = conflicts(days, s).filter((c) => !ownIds.has(c.id));
+        if (found.length) {
+          clashCount++;
+          if (!firstClash) firstClash = { date: s.date, item: found[0] };
+        }
+      }
+    } else {
+      const found = conflicts(days, schedule, activity?.id);
+      clashCount = found.length;
+      if (found.length) firstClash = { date: schedule.date, item: found[0] };
+    }
+  }
+
   const durationTrackRef = useLiquidPill<HTMLDivElement>(
     timed ? length : "untimed",
   );
-  const values = { title, note, schedule: timed ? schedule : null };
+  const repeatTrackRef = useLiquidPill<HTMLDivElement>(
+    timed && !existingSeries ? repeat : "locked",
+  );
+  const spanTrackRef = useLiquidPill<HTMLDivElement>(
+    creatingSeries ? `${repeat}:${weeks}` : "off",
+  );
+  const editScopeRef = useLiquidPill<HTMLDivElement>(
+    timed && existingSeries && seriesCount > 1 && !deleting ? editScope : "off",
+  );
+  const deleteScopeRef = useLiquidPill<HTMLDivElement>(
+    deleting && existingSeries && seriesCount > 1 ? deleteScope : "off",
+  );
+  const values: ActivityInput = {
+    title,
+    note,
+    schedule: timed ? schedule : null,
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -90,8 +212,47 @@ export function Editor({
       setError("Pilih tanggal dan dua jam yang berbeda.");
       return;
     }
+    if (rangeError) {
+      setError(rangeError);
+      return;
+    }
     setError("");
     try {
+      if (creatingSeries && plannedDates.length > 1) {
+        const series = { id: newSeriesId(), rule: repeat };
+        const entries = plannedDates.map((d, index) => ({
+          id: index === 0 ? activity?.id : undefined,
+          input: {
+            title,
+            note,
+            schedule: { date: d, start: startMin, end: schedule.end },
+            series,
+          },
+        }));
+        await onSaveSeries(
+          entries,
+          activity
+            ? `${entries.length} jadwal berulang disimpan.`
+            : `${entries.length} jadwal berulang ditambahkan.`,
+        );
+        return;
+      }
+      if (seriesEditPlan) {
+        await onSaveSeries(
+          seriesEditPlan,
+          `${seriesEditPlan.length} jadwal berulang diperbarui.`,
+        );
+        return;
+      }
+      if (activity && existingSeries) {
+        await onSave(
+          timed
+            ? { title, note, schedule, series: existingSeries }
+            : { title, note, schedule: null, series: null },
+          activity.id,
+        );
+        return;
+      }
       await onSave(values, activity?.id);
     } catch (e) {
       setError(
@@ -99,16 +260,53 @@ export function Editor({
       );
     }
   }
-  if (activity && deleting)
+  if (activity && deleting) {
+    const deletingSeries = existingSeries && seriesCount > 1;
+    const anchorDate = activity.schedule?.date;
     return (
       <Dialog
-        title="Hapus kegiatan?"
+        title={deletingSeries ? "Hapus jadwal berulang?" : "Hapus kegiatan?"}
         busy={busy}
         onClose={() => setDeleting(false)}
       >
-        <p className="muted break-words">
-          Kegiatan “{activity.title}” akan dihapus dari daftar dan kalender.
-        </p>
+        {deletingSeries ? (
+          <>
+            <p className="muted break-words">
+              {deleteScope === "following"
+                ? `${seriesCount} kejadian “${activity.title}” mulai ${anchorDate ? dateLabel(anchorDate, "brief") : "hari ini"} ke depan akan dihapus.`
+                : `Hanya kejadian ${anchorDate ? dateLabel(anchorDate, "brief") : "ini"} untuk “${activity.title}” yang dihapus.`}
+            </p>
+            <div className="scope-block">
+              <span className="repeat-label">
+                <Repeat size={15} aria-hidden="true" />
+                Yang dihapus
+              </span>
+              <div
+                ref={deleteScopeRef}
+                className="inline-options liquid-track repeat-track"
+              >
+                <button
+                  type="button"
+                  aria-pressed={deleteScope === "one"}
+                  onClick={() => setDeleteScope("one")}
+                >
+                  Hanya ini
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={deleteScope === "following"}
+                  onClick={() => setDeleteScope("following")}
+                >
+                  Ini &amp; berikutnya ({seriesCount})
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="muted break-words">
+            Kegiatan “{activity.title}” akan dihapus dari daftar dan kalender.
+          </p>
+        )}
         {error && (
           <p role="alert" className="form-error">
             {error}
@@ -129,7 +327,14 @@ export function Editor({
             onClick={async () => {
               setError("");
               try {
-                await onRemove(activity);
+                if (deletingSeries && deleteScope === "following") {
+                  await onRemoveMany(
+                    following.map((f) => f.id),
+                    `${seriesCount} jadwal berulang dihapus.`,
+                  );
+                } else {
+                  await onRemove(activity);
+                }
               } catch (e) {
                 setError(
                   e instanceof Error ? e.message : "Kegiatan belum terhapus.",
@@ -137,11 +342,16 @@ export function Editor({
               }
             }}
           >
-            {busy ? "Menghapus..." : "Hapus"}
+            {busy
+              ? "Menghapus..."
+              : deletingSeries && deleteScope === "following"
+                ? `Hapus ${seriesCount}`
+                : "Hapus"}
           </button>
         </div>
       </Dialog>
     );
+  }
   return (
     <Dialog
       title={activity ? "Edit kegiatan" : "Tambah kegiatan"}
@@ -189,7 +399,10 @@ export function Editor({
                   min={minDate}
                   max={maxDate}
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setError("");
+                  }}
                 />
               </label>
               <div className="time-fields">
@@ -243,24 +456,155 @@ export function Editor({
                   ))}
                 </div>
               </div>
-              {clashes.length > 0 && (
+              {existingSeries ? (
+                <div className="repeat-block">
+                  <div className="repeat-preview">
+                    <Repeat size={16} aria-hidden="true" />
+                    <span>
+                      Bagian dari jadwal berulang ·{" "}
+                      <strong>
+                        {repeatLabel(
+                          existingSeries.rule,
+                          activity?.schedule?.date ?? date,
+                        )}
+                      </strong>
+                    </span>
+                  </div>
+                  {seriesCount > 1 && (
+                    <>
+                      <span className="repeat-label">Terapkan perubahan ke</span>
+                      <div
+                        ref={editScopeRef}
+                        className="inline-options liquid-track repeat-track"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={editScope === "one"}
+                          onClick={() => {
+                            setEditScope("one");
+                            setError("");
+                          }}
+                        >
+                          Hanya ini
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={editScope === "following"}
+                          onClick={() => {
+                            setEditScope("following");
+                            setError("");
+                          }}
+                        >
+                          Ini &amp; berikutnya ({seriesCount})
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="repeat-block">
+                  <span className="repeat-label">
+                    <Repeat size={15} aria-hidden="true" />
+                    Ulangi
+                  </span>
+                  <div
+                    ref={repeatTrackRef}
+                    className="inline-options liquid-track repeat-track"
+                  >
+                    {repeatOptions.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={repeat === option.id}
+                        onClick={() => {
+                          setRepeat(option.id);
+                          setError("");
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                  {repeat !== "none" && (
+                    <>
+                      <span className="repeat-label repeat-sublabel">
+                        Selama
+                      </span>
+                      <div
+                        ref={spanTrackRef}
+                        className="inline-options liquid-track repeat-track"
+                      >
+                        {weekSpans.map((span) => (
+                          <button
+                            key={span}
+                            type="button"
+                            aria-pressed={weeks === span}
+                            onClick={() => {
+                              setWeeks(span);
+                              setError("");
+                            }}
+                          >
+                            {span} mgg
+                          </button>
+                        ))}
+                      </div>
+                      {valid && plannedDates.length > 0 && (
+                        <div className="repeat-preview" role="status">
+                          <Repeat size={16} aria-hidden="true" />
+                          <span>
+                            <strong>{plannedDates.length} kegiatan</strong> ·{" "}
+                            {repeatLabel(repeat, date)} · sampai{" "}
+                            {dateLabel(plannedDates.at(-1)!, "brief")}
+                            {isCapped
+                              ? ` (maks. ${REPEAT_LIMIT} kegiatan sekaligus)`
+                              : ""}
+                            {startsOnWeekend
+                              ? " (termasuk hari mulai ini, lalu Sen–Jum)"
+                              : ""}
+                            .
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+              {rangeError && (
+                <p role="alert" className="form-error">
+                  {rangeError}
+                </p>
+              )}
+              {!rangeError && clashCount > 0 && firstClash && (
                 <div className="warning" role="status">
                   <TriangleAlert size={18} />
-                  <p>
-                    Waktunya bertabrakan dengan{" "}
-                    <strong>{clashes[0].title}</strong> (
-                    {scheduleLabel(clashes[0].schedule!)})
-                    {clashes.length > 1
-                      ? ` dan ${clashes.length - 1} kegiatan lain`
-                      : ""}
-                    . Ubah jam atau tetap simpan.
-                  </p>
+                  {creatingSeries || seriesEditPlan ? (
+                    <p>
+                      {clashCount} jadwal berulang bertabrakan dengan waktu
+                      lain. Pertama:{" "}
+                      <strong>{dateLabel(firstClash.date, "brief")}</strong> —{" "}
+                      {firstClash.item.title} (
+                      {scheduleLabel(firstClash.item.schedule!)}). Ubah jam atau
+                      tetap simpan.
+                    </p>
+                  ) : (
+                    <p>
+                      Waktunya bertabrakan dengan{" "}
+                      <strong>{firstClash.item.title}</strong> (
+                      {scheduleLabel(firstClash.item.schedule!)})
+                      {clashCount > 1
+                        ? ` dan ${clashCount - 1} kegiatan lain`
+                        : ""}
+                      . Ubah jam atau tetap simpan.
+                    </p>
+                  )}
                 </div>
               )}
             </div>
           ) : (
             <p className="muted text-sm">
-              Tersimpan di Kegiatan. Kamu bisa atur waktunya nanti.
+              {existingSeries
+                ? "Jadwal ini akan dilepas dari seri berulang dan masuk ke daftar Kegiatan. Kejadian lain tetap aman."
+                : "Tersimpan di Kegiatan. Kamu bisa atur waktunya nanti."}
             </p>
           )}
           <label>
@@ -286,6 +630,7 @@ export function Editor({
                   title="Hapus kegiatan"
                   aria-label="Hapus kegiatan"
                   onClick={() => {
+                    setDeleteScope("one");
                     setDeleting(true);
                     setError("");
                   }}
@@ -308,13 +653,19 @@ export function Editor({
             <button type="button" className="btn light" onClick={onClose}>
               Batal
             </button>
-            <button type="submit" className="btn primary">
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={Boolean(rangeError)}
+            >
               {!busy && <Check size={17} />}
               {busy
                 ? "Menyimpan..."
-                : clashes.length
+                : clashCount > 0
                   ? "Tetap simpan"
-                  : "Simpan"}
+                  : creatingSeries && plannedDates.length > 1
+                    ? `Simpan ${plannedDates.length}`
+                    : "Simpan"}
             </button>
           </div>
         </fieldset>

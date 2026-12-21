@@ -910,6 +910,32 @@
   font-size: 0.8125rem;
   line-height: 1.55;
 }
+.event-title .event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+}
+.repeat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--accent);
+  background: var(--glass-tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  white-space: nowrap;
+}
+.cal-repeat {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 3px;
+  opacity: 0.82;
+}
 .event-note {
   white-space: nowrap;
   overflow: hidden;

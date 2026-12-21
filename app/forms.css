@@ -210,6 +210,57 @@ html:has(dialog[open]) {
 .inline-options button:disabled {
   cursor: default;
 }
+.repeat-block,
+.scope-block {
+  display: grid;
+  gap: 8px;
+}
+.scope-block {
+  margin-top: 12px;
+}
+.repeat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.repeat-label svg {
+  color: var(--accent);
+}
+.repeat-sublabel {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.repeat-track {
+  display: flex;
+  width: 100%;
+}
+.repeat-track button {
+  flex: 1 1 auto;
+  padding: 7px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.repeat-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: var(--label);
+  background: var(--glass-tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.repeat-preview svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
 .warning,
 .form-error,
 .form-success {
@@ -846,6 +897,10 @@ html:has(dialog[open]) {
     gap: 6px;
   }
   .time-fields input:not([type="checkbox"]) {
+    padding-inline: 5px;
+  }
+  .repeat-track button {
+    font-size: 0.72rem;
     padding-inline: 5px;
   }
   .autofill-actions {

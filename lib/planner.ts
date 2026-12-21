@@ -3,10 +3,13 @@ import type { Item, NewItemInput } from "@/types/database";
 // Jam dinding lokal, bukan timestamp. 1440 berarti tepat tengah malam berikutnya.
 export type Interval = { start: number; end: number };
 export type Schedule = Interval & { date: string };
+export type RepeatRule = "daily" | "weekdays" | "weekly";
+export type Series = { id: string; rule: RepeatRule };
 export type ActivityInput = {
   title: string;
   note: string;
   schedule: Schedule | null;
+  series?: Series | null;
 };
 export type Activity = ActivityInput & { id: string; completed: boolean };
 export type Block = Interval & { activity: Activity };
@@ -115,8 +118,10 @@ export function isSchedule(slot: Schedule) {
 
 // One versioned, readable header keeps the complete activity in its existing RLS-protected row.
 // A legacy note without a valid header is preserved verbatim and stays unscheduled.
+// Optional ` r:<rule>:<id>` links occurrences of one recurring series.
 const stamp =
-  /^\[pilihin:agenda:1 (\d{4}-\d{2}-\d{2}) (\d{1,4}) (\d{1,4})\](?:\n|$)/;
+  /^\[pilihin:agenda:1 (\d{4}-\d{2}-\d{2}) (\d{1,4}) (\d{1,4})(?: r:(daily|weekdays|weekly):([a-z0-9]{4,16}))?\](?:\n|$)/;
+const seriesIdPattern = /^[a-z0-9]{4,16}$/;
 export function toActivity(row: Item): Activity {
   const base = { id: row.id, title: row.title, completed: row.is_completed };
   const note = row.notes ?? "";
@@ -127,8 +132,16 @@ export function toActivity(row: Item): Activity {
       start: Number(match[2]),
       end: Number(match[3]),
     };
-    if (isSchedule(schedule))
-      return { ...base, note: note.slice(match[0].length), schedule };
+    if (isSchedule(schedule)) {
+      const activity: Activity = {
+        ...base,
+        note: note.slice(match[0].length),
+        schedule,
+      };
+      if (match[4] && match[5])
+        activity.series = { rule: match[4] as RepeatRule, id: match[5] };
+      return activity;
+    }
   }
   return {
     ...base,
@@ -153,10 +166,14 @@ export function toFields(input: ActivityInput): Omit<NewItemInput, "category"> {
           : note) || null,
     };
   const minutes = s.end - s.start;
+  const series = input.series;
+  if (series && !seriesIdPattern.test(series.id))
+    throw new Error("Data jadwal berulang tidak valid.");
+  const tag = series ? ` r:${series.rule}:${series.id}` : "";
   return {
     title,
     notes:
-      `[pilihin:agenda:1 ${s.date} ${s.start} ${s.end}]` +
+      `[pilihin:agenda:1 ${s.date} ${s.start} ${s.end}${tag}]` +
       (note ? "\n" + note : ""),
     duration: minutes < 30 ? "singkat" : minutes <= 60 ? "sedang" : "lama",
   };
@@ -627,4 +644,116 @@ export function spontaneousCandidatesForWindow(
     schedule: null,
     completed: false,
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Jadwal berulang: setiap kejadian disimpan sebagai baris sendiri agar status
+// selesai tetap manual per hari, lalu dihubungkan lewat ID seri yang sama.
+// ---------------------------------------------------------------------------
+export const REPEAT_LIMIT = 60;
+const weekdayNames = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+
+export function weekdayIndex(date: string) {
+  return new Date(date + "T12:00Z").getUTCDay();
+}
+export function weekdayName(date: string) {
+  return weekdayNames[weekdayIndex(date)];
+}
+export function repeatLabel(rule: RepeatRule, anchor: string) {
+  if (rule === "daily") return "Setiap hari";
+  if (rule === "weekdays") return "Hari kerja (Sen–Jum)";
+  return "Setiap " + weekdayName(anchor);
+}
+export function repeatShortLabel(rule: RepeatRule) {
+  return rule === "daily" ? "Harian" : rule === "weekdays" ? "Hari kerja" : "Mingguan";
+}
+export function newSeriesId() {
+  const raw =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2) + Date.now().toString(36);
+  return raw.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 12);
+}
+export function daysBetween(from: string, to: string) {
+  return Math.round(
+    (Date.parse(to + "T12:00Z") - Date.parse(from + "T12:00Z")) / 86_400_000,
+  );
+}
+
+/** Tanggal kejadian mulai dari tanggal pilihan (selalu ikut), maksimal REPEAT_LIMIT. */
+export function repeatDates(anchor: string, rule: RepeatRule, weeks: number) {
+  if (!validDay(anchor) || weeks < 1) return [];
+  const dates = [anchor];
+  for (let i = 1; i < weeks * 7 && dates.length < REPEAT_LIMIT; i++) {
+    const day = shiftDay(anchor, i);
+    if (!validDay(day)) break;
+    const weekday = weekdayIndex(day);
+    if (
+      rule === "daily" ||
+      (rule === "weekdays" && weekday >= 1 && weekday <= 5) ||
+      (rule === "weekly" && i % 7 === 0)
+    )
+      dates.push(day);
+  }
+  return dates;
+}
+
+/** Kejadian di seri yang sama mulai dari tanggal kegiatan ini ke depan. */
+export function seriesFollowing(
+  activities: readonly Activity[],
+  anchor: Activity,
+): Activity[] {
+  const series = anchor.series;
+  const from = anchor.schedule?.date;
+  if (!series || !from) return [anchor];
+  return activities
+    .filter(
+      (a) =>
+        a.series?.id === series.id && !!a.schedule && a.schedule.date >= from,
+    )
+    .sort(
+      (a, b) =>
+        a.schedule!.date.localeCompare(b.schedule!.date) ||
+        a.schedule!.start - b.schedule!.start,
+    );
+}
+
+/** Rencana perubahan untuk "ini & berikutnya": geser tanggal sama rata, samakan jam. */
+export function planSeriesEdit(
+  activities: readonly Activity[],
+  anchor: Activity,
+  input: ActivityInput,
+): { id: string; input: ActivityInput }[] {
+  const target = input.schedule;
+  if (!target || !anchor.schedule || !anchor.series)
+    return [{ id: anchor.id, input }];
+  const delta = daysBetween(anchor.schedule.date, target.date);
+  return seriesFollowing(activities, anchor).map((a) => {
+    const shifted = {
+      date: shiftDay(a.schedule!.date, delta),
+      start: target.start,
+      end: target.end,
+    };
+    if (!isSchedule(shifted))
+      throw new Error(
+        "Sebagian tanggal berulang melewati batas kalender. Ubah tanggal atau pilih hanya kegiatan ini.",
+      );
+    return {
+      id: a.id,
+      input: {
+        title: input.title,
+        note: input.note,
+        schedule: shifted,
+        series: anchor.series,
+      },
+    };
+  });
 }

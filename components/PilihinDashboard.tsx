@@ -248,6 +248,26 @@ function Planner({
     }
     notify(id ? "Perubahan tersimpan." : "Kegiatan ditambahkan.");
   }
+  async function saveSeries(
+    entries: { input: ActivityInput; id?: string }[],
+    notice: string,
+  ) {
+    await store.saveMany(entries);
+    setEditor(null);
+    setSearch("");
+    const firstDate = entries[0]?.input.schedule?.date;
+    if (firstDate) {
+      select(firstDate);
+      setFilter(0);
+      if (view === "luang") location.hash = "beranda";
+    }
+    notify(notice);
+  }
+  async function removeMany(ids: readonly string[], notice: string) {
+    await store.removeMany(ids);
+    setEditor(null);
+    notify(notice);
+  }
   async function schedulePicked(selection: AutoFillSelection) {
     await store.save(
       {
@@ -493,16 +513,19 @@ function Planner({
         <Editor
           key={editor.activity?.id ?? "new"}
           draft={editor}
+          activities={activities}
           days={days}
           busy={busy}
           onClose={() => setEditor(null)}
           onCopy={copyActivity}
           onSave={save}
+          onSaveSeries={saveSeries}
           onRemove={async (a) => {
             await store.remove(a.id);
             setEditor(null);
             notify("Kegiatan dihapus.");
           }}
+          onRemoveMany={removeMany}
         />
       )}
       {panel === "account" && (

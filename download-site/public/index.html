@@ -137,27 +137,26 @@
                 </div>
               </div>
               <p class="card-desc">
-                Pasang langsung lewat Chrome/Edge dalam 1 klik, atau unduh file
-                pemasang untuk membuat pintasan TimeCraft lengkap dengan ikon di
-                Desktop &amp; Start Menu.
+                Unduh pemasang resmi Windows (<code>.exe</code>) untuk memasang
+                TimeCraft di Desktop &amp; Start Menu, atau pasang instan lewat
+                Chrome/Edge (PWA).
               </p>
               <ol class="steps">
-                <li><span>1</span>Pilih <strong>Pasang Instan</strong> (resmi browser, paling cepat) atau unduh pemasang <code>.cmd</code>.</li>
-                <li><span>2</span>TimeCraft terbuka di jendela sendiri dan bisa disematkan di Taskbar.</li>
+                <li><span>1</span>Unduh dan jalankan <strong>TimeCraft-Setup.exe</strong> untuk pemasangan penuh di Windows.</li>
+                <li><span>2</span>Atau klik <strong>Pasang via Browser</strong> jika ingin memasang tanpa file installer.</li>
               </ol>
               <div class="card-actions">
                 <a
                   class="btn primary"
-                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+                  href="https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Setup.exe"
                 >
-                  Pasang Instan (1 Klik)
+                  Unduh untuk Windows (.exe)
                 </a>
                 <a
                   class="btn light"
-                  href="/files/Pasang-TimeCraft-Windows.cmd"
-                  download="Pasang-TimeCraft-Windows.cmd"
+                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
                 >
-                  Unduh Pemasang (.cmd)
+                  Pasang via Browser
                 </a>
               </div>
             </article>
@@ -222,19 +221,26 @@
                 </div>
               </div>
               <p class="card-desc">
-                Pasang TimeCraft langsung ke laci aplikasi dan layar utama HP
-                Android — layar penuh tanpa bilah URL dan ikon adaptif rapi.
+                Unduh file aplikasi Android (<code>.apk</code>) langsung ke HP
+                kamu, atau pasang instan lewat Chrome/Edge tanpa perlu unduh
+                file.
               </p>
               <ol class="steps">
-                <li><span>1</span>Ketuk tombol <strong>Pasang di Android</strong> di bawah.</li>
-                <li><span>2</span>Tekan <strong>Pasang sekarang</strong> (atau menu ⋮ → Instal aplikasi).</li>
+                <li><span>1</span>Ketuk <strong>Unduh APK Android</strong> lalu buka file <code>TimeCraft-Android.apk</code> untuk memasang.</li>
+                <li><span>2</span>Jika diminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> (atau pakai opsi <strong>Pasang via Browser</strong>).</li>
               </ol>
               <div class="card-actions">
                 <a
                   class="btn primary"
+                  href="https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Android.apk"
+                >
+                  Unduh APK Android (.apk)
+                </a>
+                <a
+                  class="btn light"
                   href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
                 >
-                  Pasang di Android
+                  Pasang via Browser
                 </a>
               </div>
             </article>
@@ -347,6 +353,8 @@
     <script>
       (function () {
         var APP_INSTALL_URL = "https://pilihin.raditiaradtia853.workers.dev/?install=1";
+        var WIN_EXE_URL = "https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Setup.exe";
+        var ANDROID_APK_URL = "https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Android.apk";
 
         function detectOS() {
           var ua = navigator.userAgent || "";
@@ -370,12 +378,11 @@
 
         if (os === "windows") {
           heroBadge.textContent = "Terdeteksi: Windows Desktop";
-          heroLabel.textContent = "Pasang TimeCraft untuk Windows";
-          heroBtn.href = APP_INSTALL_URL;
-          heroSecondary.textContent = "Unduh Pemasang (.cmd)";
-          heroSecondary.href = "/files/Pasang-TimeCraft-Windows.cmd";
-          heroSecondary.setAttribute("download", "Pasang-TimeCraft-Windows.cmd");
-          heroNote.textContent = "Pilih Pasang Instan lewat Chrome/Edge atau unduh pemasang .cmd untuk pintasan Desktop & Start Menu.";
+          heroLabel.textContent = "Unduh TimeCraft untuk Windows (.exe)";
+          heroBtn.href = WIN_EXE_URL;
+          heroSecondary.textContent = "Pasang via Browser (PWA)";
+          heroSecondary.href = APP_INSTALL_URL;
+          heroNote.textContent = "Installer resmi Windows (TimeCraft-Setup.exe) — atau pilih Pasang via Browser tanpa file installer.";
         } else if (os === "macos") {
           heroBadge.textContent = "Terdeteksi: macOS";
           heroLabel.textContent = "Pasang TimeCraft untuk macOS";
@@ -386,9 +393,11 @@
           heroNote.textContent = "Mendukung Safari Add to Dock (macOS Sonoma+) dan peluncur aplikasi Chrome/Edge.";
         } else if (os === "android") {
           heroBadge.textContent = "Terdeteksi: Android";
-          heroLabel.textContent = "Pasang TimeCraft di Android";
-          heroBtn.href = APP_INSTALL_URL;
-          heroNote.textContent = "Langsung terpasang di layar utama & laci aplikasi Android tanpa perlu lewat Play Store.";
+          heroLabel.textContent = "Unduh TimeCraft untuk Android (.apk)";
+          heroBtn.href = ANDROID_APK_URL;
+          heroSecondary.textContent = "Pasang via Browser (PWA)";
+          heroSecondary.href = APP_INSTALL_URL;
+          heroNote.textContent = "File installer Android (TimeCraft-Android.apk) — atau pasang instan lewat Chrome/Edge.";
         } else if (os === "ios") {
           heroBadge.textContent = "Terdeteksi: iPhone / iPad";
           heroLabel.textContent = "Buka di Safari untuk Pasang";

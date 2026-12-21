@@ -44,3 +44,9 @@ next-env.d.ts
 /dist/
 .vinext/
 .cloudflare/
+desktop-app/node_modules/
+desktop-app/dist/
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+android-app/local.properties

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -101,6 +101,16 @@ function LoginCard() {
 
   const isBusy = isGoogleLoading || isEmailLoading;
 
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined") {
+        delete window.__onTimeCraftGoogleToken;
+        delete window.__onTimeCraftGoogleError;
+        delete window.__onTimeCraftGoogleFallback;
+      }
+    };
+  }, []);
+
   function handleModeChange(nextMode: AuthMode) {
     if (isBusy) return;
     setPendingEmail("");
@@ -142,6 +152,99 @@ function LoginCard() {
 
     try {
       const supabase = createClient();
+
+      // 1. Android Native APK: tampilkan pemilih akun Google langsung di dalam aplikasi (Credential Manager)
+      if (typeof window !== "undefined" && window.TimeCraftNative?.signInWithGoogle) {
+        window.__onTimeCraftGoogleToken = async (idToken: string, rawNonce: string) => {
+          try {
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: idToken,
+              nonce: rawNonce,
+            });
+            if (error) {
+              setErrorMessage(translateAuthError(error.message));
+              setIsGoogleLoading(false);
+              return;
+            }
+            router.push(destination);
+            router.refresh();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "Gagal masuk dengan Google.";
+            setErrorMessage(translateAuthError(msg));
+            setIsGoogleLoading(false);
+          }
+        };
+
+        window.__onTimeCraftGoogleError = (code: string, message: string) => {
+          if (code === "cancelled") {
+            setErrorMessage("Login Google dibatalkan. Santai, kamu bisa pilih akun lagi kapan aja.");
+          } else {
+            setErrorMessage(message || "Gagal memilih akun Google di perangkat ini.");
+          }
+          setIsGoogleLoading(false);
+        };
+
+        // Fallback jika HP tidak punya Google Play Services: buka Custom Tab lalu langsung balik ke aplikasi via timecraft://auth/callback
+        window.__onTimeCraftGoogleFallback = async () => {
+          try {
+            const { data, error } = await supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: {
+                redirectTo: "timecraft://auth/callback",
+                skipBrowserRedirect: true,
+              },
+            });
+            if (error || !data?.url) {
+              setErrorMessage(translateAuthError(error?.message ?? "Gagal membuka login Google."));
+              setIsGoogleLoading(false);
+              return;
+            }
+            if (window.TimeCraftNative?.openAuthTab) {
+              window.TimeCraftNative.openAuthTab(data.url);
+            } else {
+              window.location.href = data.url;
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "Gagal membuka login Google.";
+            setErrorMessage(translateAuthError(msg));
+            setIsGoogleLoading(false);
+          }
+        };
+
+        window.TimeCraftNative.signInWithGoogle();
+        return;
+      }
+
+      // 2. Desktop Windows Rust (Tauri): loopback callback otomatis balik ke jendela aplikasi TimeCraft
+      if (typeof window !== "undefined" && window.__TIMECRAFT_DESKTOP__?.startGoogleOAuth) {
+        window.__onTimeCraftGoogleError = (code: string, message: string) => {
+          if (code === "cancelled") {
+            setErrorMessage(message || "Login Google dibatalkan. Kamu bisa coba lagi kapan aja.");
+          } else {
+            setErrorMessage(message || "Gagal menyambungkan Google di aplikasi desktop.");
+          }
+          setIsGoogleLoading(false);
+        };
+
+        const callbackUrl = window.__TIMECRAFT_DESKTOP__.getOAuthCallbackUrl();
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: callbackUrl,
+            skipBrowserRedirect: true,
+          },
+        });
+        if (error || !data?.url) {
+          setErrorMessage(translateAuthError(error?.message ?? "Gagal menyambungkan Google."));
+          setIsGoogleLoading(false);
+          return;
+        }
+        await window.__TIMECRAFT_DESKTOP__.startGoogleOAuth(data.url);
+        return;
+      }
+
+      // 3. Browser web / PWA standar
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

@@ -1,17 +1,25 @@
 package dev.timecraft.app
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
@@ -19,19 +27,36 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.lifecycle.lifecycleScope
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val APP_URL = "https://pilihin.raditiaradtia853.workers.dev"
+        private const val SPLASH_URL = "file:///android_asset/splash.html"
         private const val OFFLINE_URL = "file:///android_asset/offline.html"
-        private val IN_APP_HOSTS = setOf(
-            "pilihin.raditiaradtia853.workers.dev",
-            "lppiungjezhdlenrlket.supabase.co"
-        )
+        private const val GOOGLE_WEB_CLIENT_ID =
+            "779612426772-s294jm6gbm7181mjaitln7vhcndksk3v.apps.googleusercontent.com"
+        private const val MIN_SPLASH_MS = 1350L
+        private const val MAX_SPLASH_MS = 6500L
     }
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
+    private var splashView: WebView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pageReady = false
+    private var minSplashDone = false
+    private var splashDismissed = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,16 +64,52 @@ class MainActivity : AppCompatActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
 
-        webView = WebView(this).apply {
+        rootContainer = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             setBackgroundColor(Color.parseColor("#14333D"))
         }
-        setContentView(webView)
 
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+        webView = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#14333D"))
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+            }
+        }
+        rootContainer.addView(webView)
+
+        val showSplash = savedInstanceState == null
+        if (showSplash) {
+            splashView = WebView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                setBackgroundColor(Color.parseColor("#14333D"))
+                setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                settings.apply {
+                    javaScriptEnabled = false
+                    allowFileAccess = true
+                    useWideViewPort = true
+                    loadWithOverviewMode = true
+                }
+                loadUrl(SPLASH_URL)
+            }
+            rootContainer.addView(splashView)
+        } else {
+            splashDismissed = true
+        }
+
+        setContentView(rootContainer)
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
             view.updatePadding(
                 left = bars.left,
@@ -75,8 +136,10 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = false
             displayZoomControls = false
             setSupportMultipleWindows(false)
+            userAgentString = "$userAgentString TimeCraftApp/1.1"
         }
 
+        webView.addJavascriptInterface(NativeBridge(), "TimeCraftNative")
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -84,18 +147,26 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest
             ): Boolean {
                 val uri = request.url ?: return false
-                val scheme = uri.scheme?.lowercase() ?: return false
-                if (scheme == "file") return false
-                if (scheme != "https") {
-                    openExternally(uri)
-                    return true
+                val raw = uri.toString()
+                return when (RustBridge.routeFor(raw)) {
+                    "in_app" -> false
+                    "auth_deep_link" -> {
+                        handleAuthDeepLink(raw)
+                        true
+                    }
+                    else -> {
+                        openExternally(uri)
+                        true
+                    }
                 }
-                val host = uri.host?.lowercase() ?: ""
-                if (IN_APP_HOSTS.contains(host)) {
-                    return false
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                super.onPageFinished(view, url)
+                if (!pageReady) {
+                    pageReady = true
+                    tryDismissSplash()
                 }
-                openExternally(uri)
-                return true
             }
 
             override fun onReceivedError(
@@ -105,6 +176,10 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request.isForMainFrame && view.url != OFFLINE_URL) {
                     view.loadUrl(OFFLINE_URL)
+                    if (!pageReady) {
+                        pageReady = true
+                        tryDismissSplash()
+                    }
                 }
             }
         }
@@ -120,10 +195,160 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        if (savedInstanceState != null) {
+        if (showSplash) {
+            mainHandler.postDelayed({
+                minSplashDone = true
+                tryDismissSplash()
+            }, MIN_SPLASH_MS)
+
+            mainHandler.postDelayed({
+                if (!splashDismissed) {
+                    pageReady = true
+                    minSplashDone = true
+                    tryDismissSplash()
+                }
+            }, MAX_SPLASH_MS)
+        }
+
+        val incomingCallback = extractAuthCallbackUrl(intent)
+        if (incomingCallback != null) {
+            webView.loadUrl(incomingCallback)
+        } else if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
             webView.loadUrl(APP_URL)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val callbackUrl = extractAuthCallbackUrl(intent)
+        if (callbackUrl != null) {
+            webView.loadUrl(callbackUrl)
+        }
+    }
+
+    private fun extractAuthCallbackUrl(intent: Intent?): String? {
+        val raw = intent?.dataString ?: return null
+        return RustBridge.webCallbackFromDeepLink(raw)
+    }
+
+    private fun handleAuthDeepLink(raw: String) {
+        val webCallback = RustBridge.webCallbackFromDeepLink(raw) ?: return
+        runOnUiThread {
+            webView.loadUrl(webCallback)
+        }
+    }
+
+    private fun tryDismissSplash() {
+        if (splashDismissed || !pageReady || !minSplashDone) return
+        val overlay = splashView ?: return
+        splashDismissed = true
+        overlay.animate()
+            .alpha(0f)
+            .scaleX(1.05f)
+            .scaleY(1.05f)
+            .setDuration(360L)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction {
+                rootContainer.removeView(overlay)
+                overlay.destroy()
+                splashView = null
+            }
+            .start()
+    }
+
+    /**
+     * Memunculkan pemilih akun Google native Android (Credential Manager)
+     * langsung di atas aplikasi TimeCraft — pengguna tidak keluar ke browser.
+     */
+    private fun launchNativeGoogleAccountPicker() {
+        lifecycleScope.launch {
+            val (rawNonce, hashedNonce) = RustBridge.noncePair()
+            val googleOption = GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID)
+                .setNonce(hashedNonce)
+                .build()
+
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleOption)
+                .build()
+
+            val credentialManager = CredentialManager.create(this@MainActivity)
+            try {
+                val result = credentialManager.getCredential(
+                    context = this@MainActivity,
+                    request = request
+                )
+                val credential = result.credential
+                if (
+                    credential is CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val tokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                    deliverGoogleToken(tokenCredential.idToken, rawNonce)
+                } else {
+                    deliverGoogleError("invalid_credential", "Kredensial Google tidak dikenali.")
+                }
+            } catch (_: GetCredentialCancellationException) {
+                deliverGoogleError("cancelled", "Login Google dibatalkan.")
+            } catch (err: GetCredentialException) {
+                // Jika perangkat tidak mendukung Credential Manager / belum ada Play Services,
+                // fallback otomatis ke Custom Tab yang langsung kembali ke aplikasi via timecraft://auth/callback.
+                deliverGoogleFallback(err.message ?: "unavailable")
+            } catch (err: Exception) {
+                deliverGoogleError("unknown", err.message ?: "Gagal memilih akun Google.")
+            }
+        }
+    }
+
+    private fun deliverGoogleToken(idToken: String, rawNonce: String) {
+        val qToken = JSONObject.quote(idToken)
+        val qNonce = JSONObject.quote(rawNonce)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onTimeCraftGoogleToken && window.__onTimeCraftGoogleToken($qToken, $qNonce);",
+                null
+            )
+        }
+    }
+
+    private fun deliverGoogleError(code: String, message: String) {
+        val qCode = JSONObject.quote(code)
+        val qMsg = JSONObject.quote(message)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onTimeCraftGoogleError && window.__onTimeCraftGoogleError($qCode, $qMsg);",
+                null
+            )
+        }
+    }
+
+    private fun deliverGoogleFallback(reason: String) {
+        val qReason = JSONObject.quote(reason)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onTimeCraftGoogleFallback && window.__onTimeCraftGoogleFallback($qReason);",
+                null
+            )
+        }
+    }
+
+    private inner class NativeBridge {
+        @JavascriptInterface
+        fun isNativeApp(): Boolean = true
+
+        @JavascriptInterface
+        fun signInWithGoogle() {
+            runOnUiThread { launchNativeGoogleAccountPicker() }
+        }
+
+        @JavascriptInterface
+        fun openAuthTab(url: String) {
+            val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return
+            if (uri.scheme.equals("https", ignoreCase = true)) {
+                runOnUiThread { openExternally(uri) }
+            }
         }
     }
 
@@ -146,5 +371,12 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         CookieManager.getInstance().flush()
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
+        splashView?.destroy()
+        splashView = null
+        super.onDestroy()
     }
 }

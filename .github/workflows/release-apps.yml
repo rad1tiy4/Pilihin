@@ -10,16 +10,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (default v1.0.0)"
+        description: "Release tag (default v1.1.0)"
         required: false
-        default: "v1.0.0"
+        default: "v1.1.0"
 
 permissions:
   contents: write
 
 jobs:
   build-windows:
-    name: Build Windows Installer (.exe)
+    name: Build Windows Rust Installer (.exe)
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -30,19 +30,35 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install desktop dependencies
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts (desktop)
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "desktop-app/src-tauri -> target"
+
+      - name: Run Desktop Rust unit tests
+        working-directory: desktop-app/src-tauri
+        run: cargo test
+
+      - name: Install Tauri CLI
         working-directory: desktop-app
         run: npm install --no-audit --no-fund
 
-      - name: Build Windows NSIS installer (.exe)
+      - name: Build Windows NSIS installer (.exe) with Tauri v2 (Rust)
         working-directory: desktop-app
         run: npm run build:win
 
-      - name: Verify installer output
+      - name: Verify and stage Windows installer
         shell: pwsh
         run: |
+          $nsis = Get-ChildItem "desktop-app/src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS setup.exe not found!" }
+          New-Item -ItemType Directory -Force -Path "desktop-app/dist" | Out-Null
+          Copy-Item $nsis.FullName "desktop-app/dist/TimeCraft-Setup.exe" -Force
           $exe = Get-Item "desktop-app/dist/TimeCraft-Setup.exe"
-          Write-Host "Built: $($exe.FullName) ($($exe.Length) bytes)"
+          Write-Host "Built Rust Windows Installer: $($exe.FullName) ($($exe.Length) bytes)"
 
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
@@ -52,11 +68,45 @@ jobs:
           if-no-files-found: error
 
   build-android:
-    name: Build Android APK (.apk)
+    name: Build Android APK (.apk with Rust Core)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Rust stable with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Cache Rust build artifacts (android core)
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "android-app/rust-core -> target"
+
+      - name: Run Android Rust core unit tests
+        working-directory: android-app/rust-core
+        run: cargo test
+
+      - name: Setup Android NDK
+        uses: android-actions/setup-ndk@v3
+        with:
+          ndk-version: "26.1.10909125"
+          local-cache: true
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Build Rust JNI native library (libtimecraft_core.so)
+        working-directory: android-app/rust-core
+        run: |
+          cargo ndk \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            --platform 24 \
+            -o ../app/src/main/jniLibs \
+            build --release
+          ls -lh ../app/src/main/jniLibs/arm64-v8a ../app/src/main/jniLibs/armeabi-v7a
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -73,12 +123,13 @@ jobs:
         working-directory: android-app
         run: gradle assembleRelease --no-daemon
 
-      - name: Verify and stage APK
+      - name: Verify APK & signing certificate fingerprint
         run: |
           APK="android-app/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           cp "$APK" "TimeCraft-Android.apk"
           ls -lh TimeCraft-Android.apk
+          keytool -printcert -jarfile TimeCraft-Android.apk | grep -E "SHA1:|SHA256:"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -110,12 +161,12 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || 'v1.0.0' }}
+          TAG: ${{ github.event.inputs.tag || 'v1.1.0' }}
         run: |
-          NOTES="Rilis resmi aplikasi **TimeCraft** untuk desktop Windows (\`.exe\`) dan Android (\`.apk\`).
+          NOTES="Rilis **TimeCraft $TAG** — lebih cepat, ringan, dan native!
 
-          - **Windows:** Unduh dan jalankan \`TimeCraft-Setup.exe\` untuk memasang aplikasi TimeCraft di Desktop & Start Menu.
-          - **Android:** Unduh dan buka \`TimeCraft-Android.apk\` di HP Android (aktifkan *Izinkan dari sumber ini* bila diminta).
+          - **Windows (\`TimeCraft-Setup.exe\`):** Dibangun ulang dengan **Rust + Tauri v2** (~4 MB, buka instan tanpa lag), dilengkapi animasi pembuka maskot Piko & login Google otomatis kembali ke aplikasi.
+          - **Android (\`TimeCraft-Android.apk\`):** Didukung core **Rust JNI** (\`libtimecraft_core.so\`), animasi pembuka maskot Piko 0ms, dan **pilih akun Google langsung di dalam aplikasi** (Android Credential Manager).
 
           Seluruh jadwal tersinkron langsung dengan [TimeCraft Web](https://pilihin.raditiaradtia853.workers.dev)."
 

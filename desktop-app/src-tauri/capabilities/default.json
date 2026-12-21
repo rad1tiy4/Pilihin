@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Allow TimeCraft local splash and hosted app origin to invoke desktop commands cleanly",
+  "windows": ["main", "splash"],
+  "remote": {
+    "urls": [
+      "https://pilihin.raditiaradtia853.workers.dev/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "opener:default"
+  ]
+}

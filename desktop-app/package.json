@@ -1,50 +1,14 @@
 {
   "name": "timecraft-desktop",
-  "version": "1.0.0",
-  "description": "TimeCraft — Pengatur jadwal harian pribadi untuk Windows Desktop",
-  "main": "main.js",
+  "version": "1.1.0",
   "private": true,
+  "description": "TimeCraft Desktop App (Rust + Tauri v2)",
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win nsis"
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build:win": "tauri build --bundles nsis"
   },
   "devDependencies": {
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
-  },
-  "build": {
-    "appId": "dev.timecraft.desktop",
-    "productName": "TimeCraft",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "offline.html",
-      "assets/**/*"
-    ],
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "assets/icon.ico",
-      "artifactName": "TimeCraft-Setup.exe"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "TimeCraft",
-      "installerIcon": "assets/icon.ico",
-      "uninstallerIcon": "assets/icon.ico",
-      "installerHeaderIcon": "assets/icon.ico"
-    }
+    "@tauri-apps/cli": "^2.13.1"
   }
 }

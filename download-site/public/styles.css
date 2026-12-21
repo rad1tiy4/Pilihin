@@ -108,29 +108,34 @@ button {
 }
 
 .wrap {
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 0 clamp(14px, 3vw, 32px) clamp(28px, 4vw, 52px);
+  padding: 0 clamp(12px, 3vw, 32px) clamp(28px, 4vw, 52px);
 }
 
 /* Topbar */
 .topbar {
-  min-height: 78px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   color: #fff;
+  width: 100%;
+  min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 44px;
-  font-size: 1.45rem;
+  min-width: 0;
+  font-size: clamp(1.18rem, 2.6vw, 1.45rem);
   font-weight: 800;
   letter-spacing: -0.045em;
+  flex-shrink: 0;
 }
 
 .brand img {
@@ -191,24 +196,38 @@ button {
 
 /* Main Liquid Glass Sheet */
 .sheet {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   border-radius: 30px;
   background: var(--glass-sheet);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-rim), var(--glass-shadow);
   backdrop-filter: blur(24px) saturate(1.45);
   -webkit-backdrop-filter: blur(24px) saturate(1.45);
-  padding: clamp(18px, 3vw, 40px);
+  padding: clamp(16px, 3vw, 40px);
   display: grid;
-  gap: clamp(24px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 3vw, 40px);
+}
+
+.sheet > section,
+.sheet > footer {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Hero */
 .hero {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   isolation: isolate;
   border-radius: 24px;
-  padding: clamp(24px, 3.4vw, 48px);
+  padding: clamp(20px, 3.4vw, 48px);
   color: #fff;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
@@ -226,6 +245,9 @@ button {
 
 .hero-copy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 14px;
   position: relative;
   z-index: 1;
@@ -265,21 +287,26 @@ button {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-note {
   font-size: 0.8rem;
   color: rgb(245 252 253 / 88%);
+  overflow-wrap: break-word;
 }
 
 .hero-art {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-art img {
-  width: min(320px, 100%);
+  width: min(300px, 100%);
   height: auto;
   filter: drop-shadow(0 14px 24px rgb(16 58 68 / 22%));
   animation: piko-float 3.8s ease-in-out infinite;
@@ -297,12 +324,20 @@ button {
   justify-content: center;
   gap: 8px;
   min-height: 46px;
-  padding: 11px 18px;
+  max-width: 100%;
+  padding: 11px 16px;
   border-radius: 14px;
-  font-size: 0.89rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
   transition: transform 0.18s var(--spring), background-color 0.18s, box-shadow 0.18s;
+}
+
+.btn svg {
+  flex-shrink: 0;
 }
 
 .btn:active {
@@ -384,6 +419,8 @@ button {
 
 .card {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -393,6 +430,11 @@ button {
   border: 1px solid var(--glass-border-subtle);
   box-shadow: var(--glass-rim);
   transition: border-color 0.18s, box-shadow 0.2s, transform 0.2s var(--spring);
+}
+
+.card code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card:hover {
@@ -652,30 +694,96 @@ button {
 
 @media (max-width: 860px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
   .hero-art {
     order: -1;
   }
   .hero-art img {
-    width: min(230px, 65%);
+    width: min(210px, 58%);
   }
   .platform-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .features {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 620px) {
+  .wrap {
+    padding: 0 12px 28px;
+  }
+  .topbar {
+    min-height: 64px;
+    gap: 8px;
+  }
+  .top-actions {
+    gap: 8px;
+  }
+  .top-btn {
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+  .sheet {
+    padding: 14px;
+    border-radius: 24px;
+    gap: 20px;
+  }
+  .hero {
+    padding: 20px 16px;
+    border-radius: 18px;
+    gap: 14px;
+  }
+  .hero-copy {
+    gap: 11px;
+  }
+  .hero h1 {
+    font-size: 1.55rem;
+    line-height: 1.18;
+  }
+  .hero p {
+    font-size: 0.89rem;
+    line-height: 1.58;
+  }
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 9px;
+  }
+  .hero-actions .btn {
+    width: 100%;
+  }
+  .card {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+  .card-actions {
+    flex-direction: column;
+  }
+  .card-actions .btn {
+    flex: none;
+    width: 100%;
+  }
   .qr-panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px;
+    gap: 16px;
     text-align: center;
     justify-items: center;
   }
+  .qr-copy {
+    min-width: 0;
+    max-width: 100%;
+  }
   .qr-actions {
+    width: 100%;
+    flex-direction: column;
     justify-content: center;
+  }
+  .qr-actions .btn {
+    width: 100%;
   }
   .top-btn.hide-sm {
     display: none;
@@ -686,18 +794,26 @@ button {
 }
 
 @media (max-width: 390px) {
+  .wrap {
+    padding: 0 10px 24px;
+  }
   .sheet {
-    padding: 14px;
-    border-radius: 22px;
+    padding: 12px;
+    border-radius: 20px;
   }
   .hero {
-    padding: 18px;
+    padding: 18px 14px;
+  }
+  .hero h1 {
+    font-size: 1.42rem;
   }
   .card {
-    padding: 16px;
+    padding: 15px 14px;
   }
   .btn {
     width: 100%;
+    padding: 11px 14px;
+    font-size: 0.85rem;
   }
 }
 

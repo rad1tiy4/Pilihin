@@ -145,13 +145,13 @@
                     <h3>Windows</h3>
                     <span class="device-tag">Perangkat kamu</span>
                   </div>
-                  <p class="card-sub">Windows 10 &amp; 11 · Jendela aplikasi mandiri</p>
+                  <p class="card-sub">Windows 10 &amp; 11 · Native Rust (super ringan &amp; cepat)</p>
                 </div>
               </div>
               <p class="card-desc">
-                Unduh pemasang resmi Windows (<code>.exe</code>) untuk memasang
-                TimeCraft di Desktop &amp; Start Menu, atau pasang instan lewat
-                Chrome/Edge (PWA).
+                Unduh aplikasi Windows berbasis <strong>Rust (Tauri)</strong>
+                (<code>.exe</code>) yang super ringan (~4 MB), buka instan tanpa
+                lag, lengkap dengan animasi pembuka Piko.
               </p>
               <ol class="steps">
                 <li><span>1</span>Unduh dan jalankan <strong>TimeCraft-Setup.exe</strong> untuk pemasangan penuh di Windows.</li>
@@ -229,13 +229,13 @@
                     <h3>Android</h3>
                     <span class="device-tag">Perangkat kamu</span>
                   </div>
-                  <p class="card-sub">Chrome, Edge, &amp; Samsung Internet</p>
+                  <p class="card-sub">Android 7+ · Rust Core + Login Google di aplikasi</p>
                 </div>
               </div>
               <p class="card-desc">
-                Unduh file aplikasi Android (<code>.apk</code>) langsung ke HP
-                kamu, atau pasang instan lewat Chrome/Edge tanpa perlu unduh
-                file.
+                Unduh APK Android (<code>.apk</code>) dengan core <strong>Rust</strong>,
+                animasi pembuka maskot Piko, dan <strong>pilih akun Google
+                langsung di dalam aplikasi</strong> tanpa pindah ke browser.
               </p>
               <ol class="steps">
                 <li><span>1</span>Ketuk <strong>Unduh APK Android</strong> lalu buka file <code>TimeCraft-Android.apk</code> untuk memasang.</li>
@@ -391,11 +391,11 @@
 
         if (os === "windows") {
           heroBadge.textContent = "Terdeteksi: Windows Desktop";
-          heroLabel.textContent = "Unduh TimeCraft untuk Windows (.exe)";
+          heroLabel.textContent = "Unduh Windows (.exe · Rust)";
           heroBtn.href = WIN_EXE_URL;
           heroSecondary.textContent = "Pasang via Browser (PWA)";
           heroSecondary.href = APP_INSTALL_URL;
-          heroNote.textContent = "Installer resmi Windows (TimeCraft-Setup.exe) — atau pilih Pasang via Browser tanpa file installer.";
+          heroNote.textContent = "Native Rust desktop (TimeCraft-Setup.exe) — super ringan & buka instan tanpa lag.";
         } else if (os === "macos") {
           heroBadge.textContent = "Terdeteksi: macOS";
           heroLabel.textContent = "Pasang TimeCraft untuk macOS";
@@ -406,11 +406,11 @@
           heroNote.textContent = "Mendukung Safari Add to Dock (macOS Sonoma+) dan peluncur aplikasi Chrome/Edge.";
         } else if (os === "android") {
           heroBadge.textContent = "Terdeteksi: Android";
-          heroLabel.textContent = "Unduh TimeCraft untuk Android (.apk)";
+          heroLabel.textContent = "Unduh Aplikasi Android (.apk)";
           heroBtn.href = ANDROID_APK_URL;
           heroSecondary.textContent = "Pasang via Browser (PWA)";
           heroSecondary.href = APP_INSTALL_URL;
-          heroNote.textContent = "File installer Android (TimeCraft-Android.apk) — atau pasang instan lewat Chrome/Edge.";
+          heroNote.textContent = "TimeCraft-Android.apk — Login Google langsung di aplikasi + animasi pembuka Piko.";
         } else if (os === "ios") {
           heroBadge.textContent = "Terdeteksi: iPhone / iPad";
           heroLabel.textContent = "Buka di Safari untuk Pasang";

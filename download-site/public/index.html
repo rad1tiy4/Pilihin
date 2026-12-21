@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Unduh dan pasang aplikasi Pilihin di Windows, macOS, Android, dan iPhone/iPad. Atur jadwal harian, isi waktu luang otomatis, dan sinkron lintas perangkat."
+    />
+    <meta name="theme-color" content="#356573" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14333d" media="(prefers-color-scheme: dark)" />
+    <title>Unduh Pilihin — Aplikasi Desktop &amp; HP</title>
+    <link rel="icon" type="image/svg+xml" href="/pilihin.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      try {
+        var saved = localStorage.getItem("pilihin-download-theme");
+        var dark = saved
+          ? saved === "dark"
+          : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <img src="/pilihin.svg" alt="" width="34" height="34" />
+          <span>Pilihin</span>
+          <span class="brand-pill">Unduh</span>
+        </a>
+        <div class="top-actions">
+          <a
+            class="top-btn"
+            href="https://pilihin.raditiaradtia853.workers.dev"
+          >
+            Buka Web App
+          </a>
+          <a
+            class="top-btn hide-sm"
+            href="https://github.com/rad1tiy4/Pilihin"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <button
+            type="button"
+            class="top-btn icon-only"
+            id="theme-toggle"
+            aria-label="Ganti tema gelap atau terang"
+            title="Ganti tema"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="sheet">
+        <section class="hero" aria-label="Unduh aplikasi Pilihin">
+          <div class="hero-copy">
+            <span class="hero-badge" id="hero-badge">
+              Tersedia untuk Desktop &amp; HP
+            </span>
+            <h1>Dapatkan Pilihin di semua perangkatmu</h1>
+            <p>
+              Pasang Pilihin di laptop dan HP supaya jadwal harian, pengisi
+              waktu luang otomatis, dan jadwal berulang bisa dibuka langsung
+              dari layar utama — tanpa ribet cari tab browser.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="btn hero-primary"
+                id="hero-primary-btn"
+                href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+                <span id="hero-primary-label">Pasang Pilihin Sekarang</span>
+              </a>
+              <a
+                class="btn hero-ghost"
+                id="hero-secondary-btn"
+                href="#platform"
+              >
+                Lihat semua perangkat
+              </a>
+            </div>
+            <p class="hero-note" id="hero-note">
+              Gratis · Ringan · Selalu otomatis versi terbaru · Tersinkron antarperangkat.
+            </p>
+          </div>
+          <div class="hero-art">
+            <img src="/teman-jadwal.svg" alt="Maskot Pilihin" width="320" height="240" />
+          </div>
+        </section>
+
+        <section id="platform" aria-label="Pilih perangkat">
+          <div class="section-head">
+            <div>
+              <h2>Pilih perangkatmu</h2>
+              <p>Semua versi terhubung langsung ke akun dan jadwal Pilihin kamu.</p>
+            </div>
+          </div>
+
+          <div class="platform-grid">
+            <!-- Windows -->
+            <article class="card" data-os="windows">
+              <div class="card-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="14" x="2" y="3" rx="2" />
+                    <line x1="8" x2="16" y1="21" y2="21" />
+                    <line x1="12" x2="12" y1="17" y2="21" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-row">
+                    <h3>Windows</h3>
+                    <span class="device-tag">Perangkat kamu</span>
+                  </div>
+                  <p class="card-sub">Windows 10 &amp; 11 · Jendela aplikasi mandiri</p>
+                </div>
+              </div>
+              <p class="card-desc">
+                Pasang langsung lewat Chrome/Edge dalam 1 klik, atau unduh file
+                pemasang untuk membuat pintasan Pilihin lengkap dengan ikon di
+                Desktop &amp; Start Menu.
+              </p>
+              <ol class="steps">
+                <li><span>1</span>Pilih <strong>Pasang Instan</strong> (resmi browser, paling cepat) atau unduh pemasang <code>.cmd</code>.</li>
+                <li><span>2</span>Pilihin terbuka di jendela sendiri dan bisa disematkan di Taskbar.</li>
+              </ol>
+              <div class="card-actions">
+                <a
+                  class="btn primary"
+                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+                >
+                  Pasang Instan (1 Klik)
+                </a>
+                <a
+                  class="btn light"
+                  href="/files/Pasang-Pilihin-Windows.cmd"
+                  download="Pasang-Pilihin-Windows.cmd"
+                >
+                  Unduh Pemasang (.cmd)
+                </a>
+              </div>
+            </article>
+
+            <!-- macOS -->
+            <article class="card" data-os="macos">
+              <div class="card-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="12" x="3" y="4" rx="2" />
+                    <line x1="2" x2="22" y1="20" y2="20" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-row">
+                    <h3>macOS</h3>
+                    <span class="device-tag">Perangkat kamu</span>
+                  </div>
+                  <p class="card-sub">Apple Silicon &amp; Intel · Dock Web App</p>
+                </div>
+              </div>
+              <p class="card-desc">
+                Tambahkan Pilihin langsung ke Dock lewat Safari (Sonoma+) atau
+                Chrome, atau unduh peluncur cepat untuk Desktop Mac kamu.
+              </p>
+              <ol class="steps">
+                <li><span>1</span>Di Safari: buka Pilihin lalu klik <strong>File → Add to Dock</strong>.</li>
+                <li><span>2</span>Atau unduh <code>.command</code> untuk peluncur Chrome/Edge di Desktop.</li>
+              </ol>
+              <div class="card-actions">
+                <a
+                  class="btn primary"
+                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+                >
+                  Buka &amp; Pasang di Mac
+                </a>
+                <a
+                  class="btn light"
+                  href="/files/Pasang-Pilihin-macOS.command"
+                  download="Pasang-Pilihin-macOS.command"
+                >
+                  Unduh Peluncur (.command)
+                </a>
+              </div>
+            </article>
+
+            <!-- Android -->
+            <article class="card" data-os="android">
+              <div class="card-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="20" x="5" y="2" rx="2" />
+                    <path d="M12 18h.01" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-row">
+                    <h3>Android</h3>
+                    <span class="device-tag">Perangkat kamu</span>
+                  </div>
+                  <p class="card-sub">Chrome, Edge, &amp; Samsung Internet</p>
+                </div>
+              </div>
+              <p class="card-desc">
+                Pasang Pilihin langsung ke laci aplikasi dan layar utama HP
+                Android — layar penuh tanpa bilah URL dan ikon adaptif rapi.
+              </p>
+              <ol class="steps">
+                <li><span>1</span>Ketuk tombol <strong>Pasang di Android</strong> di bawah.</li>
+                <li><span>2</span>Tekan <strong>Pasang sekarang</strong> (atau menu ⋮ → Instal aplikasi).</li>
+              </ol>
+              <div class="card-actions">
+                <a
+                  class="btn primary"
+                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+                >
+                  Pasang di Android
+                </a>
+              </div>
+            </article>
+
+            <!-- iOS -->
+            <article class="card" data-os="ios">
+              <div class="card-head">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="14" height="20" x="5" y="2" rx="3" />
+                    <line x1="10" x2="14" y1="6" y2="6" />
+                    <line x1="12" x2="12.01" y1="18" y2="18" />
+                  </svg>
+                </div>
+                <div class="card-title-wrap">
+                  <div class="card-title-row">
+                    <h3>iPhone &amp; iPad</h3>
+                    <span class="device-tag">Perangkat kamu</span>
+                  </div>
+                  <p class="card-sub">iOS &amp; iPadOS · Safari Home Screen App</p>
+                </div>
+              </div>
+              <p class="card-desc">
+                Simpan Pilihin ke Layar Utama iPhone atau iPad lewat Safari agar
+                langsung terbuka layar penuh dengan ikon aplikasi Pilihin.
+              </p>
+              <ol class="steps">
+                <li><span>1</span>Buka tombol di bawah pakai <strong>Safari</strong>.</li>
+                <li><span>2</span>Ketuk ikon <strong>Bagikan (Share)</strong> → pilih <strong>Tambahkan ke Layar Utama</strong>.</li>
+              </ol>
+              <div class="card-actions">
+                <a
+                  class="btn primary"
+                  href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
+                >
+                  Buka di Safari
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="qr-panel" aria-label="Pindai QR untuk pasang di HP">
+          <div class="qr-box">
+            <img
+              src="/qr-install.svg"
+              alt="Kode QR untuk memasang Pilihin di HP"
+              width="128"
+              height="128"
+            />
+          </div>
+          <div class="qr-copy">
+            <h2>Lagi buka di laptop? Pindai QR untuk pasang di HP</h2>
+            <p>
+              Arahkan kamera HP ke kode QR di samping untuk langsung membuka
+              halaman pemasangan Pilihin. Masuk dengan akun yang sama dan semua
+              jadwalmu otomatis sinkron.
+            </p>
+            <div class="qr-actions">
+              <button type="button" class="btn primary" id="copy-link">
+                Salin tautan pasang
+              </button>
+              <a
+                class="btn light"
+                href="https://pilihin.raditiaradtia853.workers.dev"
+              >
+                Buka Pilihin di browser
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section class="features" aria-label="Keunggulan Pilihin">
+          <div class="feature-item">
+            <strong>Sinkron real-time laptop &amp; HP</strong>
+            <p>
+              Ubah jadwal di HP saat di jalan, tampilan di laptop ikut berubah
+              otomatis. Bisa juga dicoba langsung pakai Mode Tamu.
+            </p>
+          </div>
+          <div class="feature-item">
+            <strong>Isi waktu luang otomatis</strong>
+            <p>
+              Temukan celah kosong di jadwalmu lalu biarkan Pilihin mengacak
+              kegiatan yang pas — tanpa perlu capek mikir sendiri.
+            </p>
+          </div>
+          <div class="feature-item">
+            <strong>Jadwal berulang &amp; ringan</strong>
+            <p>
+              Buat rutinitas harian, hari kerja, atau mingguan sekali klik.
+              Ukuran super ringan dan pembaruan fitur masuk otomatis.
+            </p>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>Pilihin — Pengatur jadwal harian pribadi.</span>
+          <div class="footer-links">
+            <a href="https://pilihin.raditiaradtia853.workers.dev">Web Utama</a>
+            <a href="https://pilihin.raditiaradtia853.workers.dev/login">Masuk Akun</a>
+            <a href="https://github.com/rad1tiy4/Pilihin" target="_blank" rel="noopener noreferrer">Kode Sumber (GitHub)</a>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        var APP_INSTALL_URL = "https://pilihin.raditiaradtia853.workers.dev/?install=1";
+
+        function detectOS() {
+          var ua = navigator.userAgent || "";
+          var plat = navigator.platform || "";
+          if (/Android/i.test(ua)) return "android";
+          if (/iPhone|iPad|iPod/i.test(ua) || (plat === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+          if (/Win/i.test(plat) || /Windows/i.test(ua)) return "windows";
+          if (/Mac/i.test(plat) || /Macintosh/i.test(ua)) return "macos";
+          return "other";
+        }
+
+        var os = detectOS();
+        var activeCard = document.querySelector('.card[data-os="' + os + '"]');
+        if (activeCard) activeCard.classList.add("is-current");
+
+        var heroBadge = document.getElementById("hero-badge");
+        var heroBtn = document.getElementById("hero-primary-btn");
+        var heroLabel = document.getElementById("hero-primary-label");
+        var heroSecondary = document.getElementById("hero-secondary-btn");
+        var heroNote = document.getElementById("hero-note");
+
+        if (os === "windows") {
+          heroBadge.textContent = "Terdeteksi: Windows Desktop";
+          heroLabel.textContent = "Pasang Pilihin untuk Windows";
+          heroBtn.href = APP_INSTALL_URL;
+          heroSecondary.textContent = "Unduh Pemasang (.cmd)";
+          heroSecondary.href = "/files/Pasang-Pilihin-Windows.cmd";
+          heroSecondary.setAttribute("download", "Pasang-Pilihin-Windows.cmd");
+          heroNote.textContent = "Pilih Pasang Instan lewat Chrome/Edge atau unduh pemasang .cmd untuk pintasan Desktop & Start Menu.";
+        } else if (os === "macos") {
+          heroBadge.textContent = "Terdeteksi: macOS";
+          heroLabel.textContent = "Pasang Pilihin untuk macOS";
+          heroBtn.href = APP_INSTALL_URL;
+          heroSecondary.textContent = "Unduh Peluncur (.command)";
+          heroSecondary.href = "/files/Pasang-Pilihin-macOS.command";
+          heroSecondary.setAttribute("download", "Pasang-Pilihin-macOS.command");
+          heroNote.textContent = "Mendukung Safari Add to Dock (macOS Sonoma+) dan peluncur aplikasi Chrome/Edge.";
+        } else if (os === "android") {
+          heroBadge.textContent = "Terdeteksi: Android";
+          heroLabel.textContent = "Pasang Pilihin di Android";
+          heroBtn.href = APP_INSTALL_URL;
+          heroNote.textContent = "Langsung terpasang di layar utama & laci aplikasi Android tanpa perlu lewat Play Store.";
+        } else if (os === "ios") {
+          heroBadge.textContent = "Terdeteksi: iPhone / iPad";
+          heroLabel.textContent = "Buka di Safari untuk Pasang";
+          heroBtn.href = APP_INSTALL_URL;
+          heroNote.textContent = "Buka lewat Safari → ketuk ikon Bagikan → Tambahkan ke Layar Utama.";
+        }
+
+        // Theme toggle
+        var themeBtn = document.getElementById("theme-toggle");
+        themeBtn.addEventListener("click", function () {
+          var isDark = document.documentElement.classList.toggle("dark");
+          try {
+            localStorage.setItem("pilihin-download-theme", isDark ? "dark" : "light");
+          } catch (e) {}
+        });
+
+        // Copy link + toast
+        var toastEl = document.getElementById("toast");
+        var toastTimer = null;
+        function showToast(text) {
+          toastEl.textContent = text;
+          toastEl.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toastEl.classList.remove("show");
+          }, 2600);
+        }
+
+        var copyBtn = document.getElementById("copy-link");
+        copyBtn.addEventListener("click", function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(APP_INSTALL_URL).then(
+              function () {
+                showToast("Tautan pemasangan disalin.");
+              },
+              function () {
+                showToast("Salin manual: " + APP_INSTALL_URL);
+              }
+            );
+          } else {
+            showToast("Salin manual: " + APP_INSTALL_URL);
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -362,6 +362,15 @@ html:has(dialog[open]) {
 .install-cta {
   margin-top: 10px;
 }
+.install-portal-link {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  min-height: 36px;
+  justify-content: flex-start;
+}
+.install-card-dialog {
+  margin-top: 0;
+}
 .account-info p,
 .help-list p {
   color: var(--muted);

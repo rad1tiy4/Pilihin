@@ -120,7 +120,12 @@ function Planner({
   );
   const [filter, setFilter] = useState(0);
   const [search, setSearch] = useState("");
-  const [panel, setPanel] = useState<"help" | "account" | null>(null);
+  const [panel, setPanel] = useState<"help" | "account" | "install" | null>(
+    () =>
+      new URLSearchParams(window.location.search).get("install") === "1"
+        ? "install"
+        : null,
+  );
   const [editor, setEditor] = useState<Draft | null>(null);
   const [toast, setToast] = useState<{
     text: string;
@@ -155,6 +160,20 @@ function Planner({
   ) {
     setToast({ text, failed, action });
   }
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("install") === "1") {
+      params.delete("install");
+      const query = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname +
+          (query ? "?" + query : "") +
+          window.location.hash,
+      );
+    }
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const durationMs = toast.failed ? 6000 : toast.action ? 5200 : 3000;
@@ -593,6 +612,14 @@ function Planner({
                   Pasang sekarang
                 </button>
               )}
+              <a
+                href="https://pilihin-download.raditiaradtia853.workers.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-action install-portal-link"
+              >
+                Buka halaman unduh (Desktop &amp; HP)
+              </a>
             </div>
           </div>
           <div className="form-actions">
@@ -613,6 +640,58 @@ function Planner({
                 <LogOut size={17} />
                 {leaving ? "Sebentar..." : "Keluar"}
               </button>
+            )}
+          </div>
+        </Dialog>
+      )}
+      {panel === "install" && (
+        <Dialog title="Pasang Pilihin" onClose={() => setPanel(null)}>
+          <div className="install-card install-card-dialog">
+            <Smartphone size={20} aria-hidden="true" />
+            <div>
+              <strong>
+                {install.standalone
+                  ? "Pilihin sudah terpasang"
+                  : "Pasang di desktop atau layar utama HP"}
+              </strong>
+              <p>
+                {install.standalone
+                  ? "Kamu sudah membuka Pilihin lewat aplikasi terpasang di perangkat ini."
+                  : install.canPrompt
+                    ? "Tekan tombol di bawah untuk langsung memasang Pilihin sebagai aplikasi mandiri."
+                    : install.isIos
+                      ? "Di Safari iPhone/iPad: ketuk ikon Bagikan (Share) di bawah layar, lalu pilih Tambahkan ke Layar Utama."
+                      : "Di Chrome atau Edge: klik ikon pasang di ujung kanan bilah alamat (laptop), atau buka menu ⋮ → Instal aplikasi / Tambahkan ke layar utama (HP)."}
+              </p>
+            </div>
+          </div>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn light"
+              onClick={() => setPanel(null)}
+            >
+              Nanti saja
+            </button>
+            {install.canPrompt && !install.standalone ? (
+              <button
+                type="button"
+                className="btn primary"
+                data-focus
+                onClick={handleInstall}
+              >
+                <Download size={17} />
+                Pasang sekarang
+              </button>
+            ) : (
+              <a
+                href="https://pilihin-download.raditiaradtia853.workers.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn primary"
+              >
+                Lihat panduan perangkat
+              </a>
             )}
           </div>
         </Dialog>

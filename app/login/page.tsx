@@ -82,6 +82,13 @@ function LoginCard() {
       };
     }
 
+    if (errorParam === "pkce_missing") {
+      return {
+        type: "error" as const,
+        text: "Sesi login tidak cocok dengan browser ini. Silakan klik Masuk lagi dari halaman ini.",
+      };
+    }
+
     if (errorParam === "oauth_failed" || errorParam === "missing_code") {
       return {
         type: "error" as const,

@@ -29,11 +29,26 @@ function createRedirectResponse(
  * serta melindungi daftar pribadi.
  */
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+
+  // Jika Supabase mengembalikan callback OAuth / verifikasi email ke "/" atau "/login"
+  // (mis. fallback Site URL), teruskan langsung ke /auth/callback agar code tidak terbuang.
+  if (
+    pathname !== "/auth/callback" &&
+    (searchParams.has("code") ||
+      (searchParams.has("token_hash") && searchParams.has("type")))
+  ) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
+
   if (
     ["/langsung", "/langsung/inspirasi", "/langsung/panduan"].includes(pathname)
-  )
+  ) {
     return NextResponse.next();
+  }
+
   const { url, anonKey, isConfigured } = getSupabaseConfig();
 
   // Jika kredensial Supabase belum diisi di .env.local, hindari crash saat lokal dev
@@ -41,9 +56,10 @@ export async function middleware(request: NextRequest) {
     if (pathname === "/login" || pathname.startsWith("/auth/")) {
       return NextResponse.next({ request });
     }
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/langsung";
-    return NextResponse.redirect(loginUrl);
+    const guestUrl = request.nextUrl.clone();
+    guestUrl.pathname = "/langsung";
+    guestUrl.search = "";
+    return NextResponse.redirect(guestUrl);
   }
 
   let supabaseResponse = NextResponse.next({ request });
@@ -76,14 +92,15 @@ export async function middleware(request: NextRequest) {
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/auth/");
 
   if (!user && !isAuthRoute) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/langsung";
-    return createRedirectResponse(loginUrl, supabaseResponse);
+    const guestUrl = request.nextUrl.clone();
+    guestUrl.pathname = "/langsung";
+    return createRedirectResponse(guestUrl, supabaseResponse);
   }
 
   if (user && pathname === "/login") {
     const homeUrl = request.nextUrl.clone();
     homeUrl.pathname = "/";
+    homeUrl.search = "";
     return createRedirectResponse(homeUrl, supabaseResponse);
   }
 

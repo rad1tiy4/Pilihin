@@ -1,7 +1,7 @@
-const CACHE_NAME = "pilihin-static-v1";
+const CACHE_NAME = "timecraft-static-v1";
 const PRECACHE_URLS = [
   "/offline.html",
-  "/pilihin.svg",
+  "/timecraft.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
@@ -23,7 +23,12 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("pilihin-static-") && key !== CACHE_NAME)
+            .filter(
+              (key) =>
+                (key.startsWith("pilihin-static-") ||
+                  key.startsWith("timecraft-static-")) &&
+                key !== CACHE_NAME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )

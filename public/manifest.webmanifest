@@ -1,14 +1,14 @@
 {
-  "name": "Pilihin — Jadwal harian",
-  "short_name": "Pilihin",
-  "description": "Atur kegiatan harian, lihat kalender, dan isi waktu luang dalam satu tempat pribadi.",
+  "name": "TimeCraft — Jadwal harian",
+  "short_name": "TimeCraft",
+  "description": "Atur kegiatan harian, lihat kalender, dan isi waktu luang otomatis dalam satu tempat pribadi.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#14333d",
-  "theme_color": "#356573",
+  "theme_color": "#226C79",
   "lang": "id",
   "categories": ["productivity", "lifestyle", "utilities"],
   "icons": [

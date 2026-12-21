@@ -239,7 +239,7 @@ function LoginCard() {
 
   return (
     <div className="login-content">
-      <h1>{mode === "login" ? "Masuk ke Pilihin" : "Buat akun"}</h1>
+      <h1>{mode === "login" ? "Masuk ke TimeCraft" : "Buat akun"}</h1>
       <p className="muted">Sinkronkan jadwalmu di HP dan laptop.</p>
       {queryFeedback?.type === "warning" && !errorMessage && (
         <div className="warning" role="status">

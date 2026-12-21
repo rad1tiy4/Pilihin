@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>TimeCraft logo</title><rect width="256" height="256" rx="57.6" fill="#226C79"/><g transform="translate(33.92 33.92) scale(0.735)" fill="#ffffff">
+  <title id="title">TimeCraft logo (small size)</title>
+  <g id="symbol">
+    <path d="M 48.5 40.5 A 12 12 0 0 1 57 20 L 199 20 A 12 12 0 0 1 207.5 40.5 L 136.5 111.5 A 12 12 0 0 1 119.5 111.5 Z M 97.6 52.8 A 4 4 0 0 1 100.4 46 L 155.6 46 A 4 4 0 0 1 158.4 52.8 L 130.8 80.4 A 4 4 0 0 1 125.2 80.4 Z" fill="#ffffff" fill-rule="evenodd"/>
+    <path d="M 119.5 144.5 A 12 12 0 0 1 136.5 144.5 L 207.5 215.5 A 12 12 0 0 1 199 236 L 57 236 A 12 12 0 0 1 48.5 215.5 Z" fill="#ffffff"/>
+  </g>
+</g></svg>

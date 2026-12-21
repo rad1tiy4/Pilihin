@@ -4,19 +4,18 @@ import { Moon, Sun } from "lucide-react";
 export function Brand() {
   return (
     <span className="brand">
-      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
-        <g fill="currentColor">
-          {[0, 60, 120, 180, 240, 300].map((angle) => (
-            <path
-              key={angle}
-              transform={`rotate(${angle} 20 20)`}
-              d="M20 16C16 13 14 10 15 6C16 2 20 1 23 3C27 6 25 11 20 16Z"
-            />
-          ))}
-        </g>
-        <circle cx="20" cy="20" r="3" fill="#ffcbab" />
+      <svg width="34" height="34" viewBox="0 0 256 256" aria-hidden="true">
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M 50.1 42 A 12 12 0 0 1 58.6 21.5 L 197.4 21.5 A 12 12 0 0 1 205.9 42 L 136.5 111.4 A 12 12 0 0 1 119.5 111.4 Z M 87.6 49.5 A 4 4 0 0 1 90.5 42.7 L 165.5 42.7 A 4 4 0 0 1 168.4 49.5 L 130.8 87.1 A 4 4 0 0 1 125.2 87.1 Z"
+        />
+        <path
+          fill="#ffcbab"
+          d="M 119.5 144.6 A 12 12 0 0 1 136.5 144.6 L 205.9 214 A 12 12 0 0 1 197.4 234.5 L 58.6 234.5 A 12 12 0 0 1 50.1 214 Z"
+        />
       </svg>
-      Pilihin
+      TimeCraft
     </span>
   );
 }

@@ -635,7 +635,7 @@ export function AutoFillPlanDialog({
     <Dialog title="Susun jadwal otomatis" onClose={onClose} busy={busy}>
       <div className="autofill-body">
         <p className="helper">
-          Pilihin menyusun rencana ke jeda kosong di{" "}
+          TimeCraft menyusun rencana ke jeda kosong di{" "}
           <strong>{dateLabel(date, "brief")}</strong> tanpa bertabrakan. Lepas
           centang yang belum kamu mau sebelum disimpan.
         </p>

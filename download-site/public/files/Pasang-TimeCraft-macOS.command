@@ -2,12 +2,12 @@
 set -euo pipefail
 
 APP_URL="https://pilihin.raditiaradtia853.workers.dev"
-LAUNCHER="$HOME/Desktop/Pilihin.command"
+LAUNCHER="$HOME/Desktop/TimeCraft.command"
 
 echo ""
-echo "==========================================="
-echo "  Pilihin - Pemasang Aplikasi macOS"
-echo "==========================================="
+echo "============================================="
+echo "  TimeCraft - Pemasang Aplikasi macOS"
+echo "============================================="
 echo ""
 
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -29,11 +29,11 @@ if [ -n "$BROWSER" ]; then
 "$BROWSER" --app="$APP_URL" >/dev/null 2>&1 &
 EOF
   chmod +x "$LAUNCHER"
-  echo "[OK] Pintasan Pilihin dibuat di Desktop: $LAUNCHER"
-  echo "     Membuka Pilihin dalam mode jendela aplikasi..."
+  echo "[OK] Pintasan TimeCraft dibuat di Desktop: $LAUNCHER"
+  echo "     Membuka TimeCraft dalam mode jendela aplikasi..."
   "$BROWSER" --app="$APP_URL" >/dev/null 2>&1 &
 else
-  echo "[Info] Chrome/Edge belum terpasang. Membuka Pilihin di Safari..."
+  echo "[Info] Chrome/Edge belum terpasang. Membuka TimeCraft di Safari..."
   echo "       Tips macOS Sonoma+: klik menu File -> Add to Dock untuk jendela aplikasi."
   open "${APP_URL}/?install=1"
 fi

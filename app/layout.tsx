@@ -10,19 +10,19 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 export const metadata: Metadata = {
-  title: "Pilihin — Jadwal harian",
+  title: "TimeCraft — Jadwal harian",
   description:
-    "Atur kegiatan, lihat jadwal mingguan, dan temukan waktu luang dalam satu kalender pribadi.",
-  applicationName: "Pilihin",
+    "Atur kegiatan, lihat jadwal mingguan, dan isi waktu luang otomatis dalam satu kalender pribadi.",
+  applicationName: "TimeCraft",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Pilihin",
+    title: "TimeCraft",
   },
   icons: {
     icon: [
-      { url: "/pilihin.svg", type: "image/svg+xml" },
+      { url: "/timecraft.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#356573" },
+    { media: "(prefers-color-scheme: light)", color: "#226C79" },
     { media: "(prefers-color-scheme: dark)", color: "#14333d" },
   ],
 };

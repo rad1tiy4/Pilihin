@@ -1,0 +1,46 @@
+{
+  "brand": "TimeCraft",
+  "tagline": "Rancang hari, isi waktu luang tanpa bingung",
+  "brief": "Aplikasi jadwal harian pribadi lintas laptop & HP yang menyatukan kalender, rutinitas berulang, dan pengisi waktu luang otomatis dalam antarmuka Liquid Glass yang tenang.",
+  "adjectives": [
+    "Presisi",
+    "Modern",
+    "Tenang",
+    "Terarah"
+  ],
+  "criteria": "Tajam di 16 px favicon & ikon HP, bekerja dalam satu warna maupun mode gelap, unik tanpa klise jam dinding/kalender 31.",
+  "industry": "consumer-app",
+  "nav": [
+    "Beranda",
+    "Kalender",
+    "Waktu luang",
+    "Unduh"
+  ],
+  "brand_color": "#226C79",
+  "greyscale": false,
+  "designer": "TimeCraft Identity Kit",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Jam Pasir Waktu (Final)",
+      "symbol": "masters/timecraft-symbol-color.svg",
+      "lockup": "masters/timecraft-horizontal-color.svg",
+      "symbol_on_tile": "masters/timecraft-symbol-on-dark.svg",
+      "lockup_on_dark": "masters/timecraft-horizontal-on-dark.svg",
+      "tile_color": "#226C79",
+      "idea": "Corong atas terbuka (waktu luang) menyalurkan momen ke blok solid di bawah (jadwal yang sudah tertata rapi) dalam sudut 45 derajat presisi.",
+      "rationale": [
+        "Langsung menerjemahkan nama Time + Craft tanpa klise jam dinding atau angka kalender 31",
+        "0 duplikat jam pasir di perpustakaan referensi 1.432 logo",
+        "Tetap jernih di 16 px favicon, ikon Android maskable, iOS, dan Windows",
+        "Palet Deep Teal (#226C79) + Terracotta/Peach (#D97746 / #FFCBAB) menyatu dengan UI Liquid Glass"
+      ]
+    }
+  ],
+  "recommendation": "Jam Pasir Waktu disetujui sebagai identitas resmi TimeCraft untuk web utama, PWA, halaman unduh, serta ikon desktop & HP.",
+  "next_steps": [
+    "Terapkan nama TimeCraft & logo final ke web utama dan halaman unduh",
+    "Sinkronkan favicon, PWA icons, Apple Touch Icon, dan Windows ICO",
+    "Deploy ke Cloudflare Workers dan verifikasi live di desktop & mobile"
+  ]
+}

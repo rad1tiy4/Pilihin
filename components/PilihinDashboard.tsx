@@ -358,7 +358,7 @@ function Planner({
   async function handleInstall() {
     const result = await install.promptInstall();
     if (result === "accepted") {
-      notify("Pilihin berhasil dipasang di perangkat.");
+      notify("TimeCraft berhasil dipasang di perangkat.");
       setPanel(null);
     }
   }
@@ -407,7 +407,7 @@ function Planner({
             <button
               type="button"
               className="install-pill"
-              title="Pasang Pilihin di perangkat ini"
+              title="Pasang TimeCraft di perangkat ini"
               aria-label="Pasang aplikasi"
               onClick={handleInstall}
             >
@@ -595,9 +595,9 @@ function Planner({
               </strong>
               <p>
                 {install.standalone
-                  ? "Pilihin sedang dibuka sebagai aplikasi terpasang di perangkat ini."
+                  ? "TimeCraft sedang dibuka sebagai aplikasi terpasang di perangkat ini."
                   : install.canPrompt
-                    ? "Buka Pilihin langsung dari layar utama atau desktop tanpa perlu lewat tab browser."
+                    ? "Buka TimeCraft langsung dari layar utama atau desktop tanpa perlu lewat tab browser."
                     : install.isIos
                       ? "Di Safari iPhone/iPad, ketuk ikon Bagikan lalu pilih Tambahkan ke Layar Utama."
                       : "Di Chrome atau Edge, klik ikon pasang di bilah alamat (laptop) atau menu ⋮ → Tambahkan ke layar utama (HP)."}
@@ -645,20 +645,20 @@ function Planner({
         </Dialog>
       )}
       {panel === "install" && (
-        <Dialog title="Pasang Pilihin" onClose={() => setPanel(null)}>
+        <Dialog title="Pasang TimeCraft" onClose={() => setPanel(null)}>
           <div className="install-card install-card-dialog">
             <Smartphone size={20} aria-hidden="true" />
             <div>
               <strong>
                 {install.standalone
-                  ? "Pilihin sudah terpasang"
+                  ? "TimeCraft sudah terpasang"
                   : "Pasang di desktop atau layar utama HP"}
               </strong>
               <p>
                 {install.standalone
-                  ? "Kamu sudah membuka Pilihin lewat aplikasi terpasang di perangkat ini."
+                  ? "Kamu sudah membuka TimeCraft lewat aplikasi terpasang di perangkat ini."
                   : install.canPrompt
-                    ? "Tekan tombol di bawah untuk langsung memasang Pilihin sebagai aplikasi mandiri."
+                    ? "Tekan tombol di bawah untuk langsung memasang TimeCraft sebagai aplikasi mandiri."
                     : install.isIos
                       ? "Di Safari iPhone/iPad: ketuk ikon Bagikan (Share) di bawah layar, lalu pilih Tambahkan ke Layar Utama."
                       : "Di Chrome atau Edge: klik ikon pasang di ujung kanan bilah alamat (laptop), atau buka menu ⋮ → Instal aplikasi / Tambahkan ke layar utama (HP)."}

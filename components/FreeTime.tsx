@@ -93,7 +93,7 @@ export function FreeTime({
         <h1>Waktu luang</h1>
       </div>
       <p className="muted">
-        Cari jeda kosong di sela kegiatanmu, atau biarkan Pilihin mengisinya
+        Cari jeda kosong di sela kegiatanmu, atau biarkan TimeCraft mengisinya
         otomatis.
       </p>
       <div className="availability">
@@ -213,7 +213,7 @@ export function FreeTime({
                   <h3>Isi waktu luang otomatis</h3>
                   <p>
                     {untimed.length > 0
-                      ? "Biar Pilihin acak kegiatan dari daftar belum dijadwalkan atau ide spontan dan langsung pasin ke jeda kosong."
+                      ? "Biar TimeCraft acak kegiatan dari daftar belum dijadwalkan atau ide spontan dan langsung pasin ke jeda kosong."
                       : "Langsung acak ide kegiatan yang pas dengan jam dan durasi kosongmu, atau simpan dulu daftar kegiatanmu sendiri."}
                   </p>
                 </div>

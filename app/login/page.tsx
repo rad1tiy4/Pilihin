@@ -42,6 +42,12 @@ function translateAuthError(rawMessage: string): string {
   if (msg.includes("rate limit")) {
     return "Terlalu banyak percobaan dalam waktu singkat. Tunggu sebentar lalu coba lagi ya.";
   }
+  if (msg.includes("unacceptable audience")) {
+    return "Versi aplikasi belum cocok dengan konfigurasi Google. Unduh update APK terbaru ya.";
+  }
+  if (msg.includes("nonce")) {
+    return "Verifikasi sesi Google gagal cocok (nonce). Coba ulangi klik Lanjut dengan Google ya.";
+  }
   if (msg.includes("kredensial supabase")) {
     return rawMessage;
   }

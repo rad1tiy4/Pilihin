@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         private const val APP_URL = "https://pilihin.raditiaradtia853.workers.dev"
         private const val OFFLINE_URL = "file:///android_asset/offline.html"
         private const val GOOGLE_WEB_CLIENT_ID =
-            "779612426772-s294jm6gbm7181mjaitln7vhcndksk3v.apps.googleusercontent.com"
+            "779612426772-nkjmsg5omn8nue1djol1tep2trs1kn54.apps.googleusercontent.com"
         private const val MIN_SPLASH_MS = 1650L
         private const val MAX_SPLASH_MS = 5500L
     }

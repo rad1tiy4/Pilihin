@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pilihin-download.raditiaradtia853.workers.dev/sitemap.xml

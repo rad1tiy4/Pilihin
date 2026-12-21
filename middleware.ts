@@ -44,7 +44,9 @@ export async function middleware(request: NextRequest) {
   }
 
   if (
-    ["/langsung", "/langsung/inspirasi", "/langsung/panduan"].includes(pathname)
+    ["/langsung", "/langsung/inspirasi", "/langsung/panduan", "/privasi"].includes(
+      pathname,
+    )
   ) {
     return NextResponse.next();
   }
@@ -109,6 +111,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|offline\\.html|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

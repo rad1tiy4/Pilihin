@@ -10,11 +10,37 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 export const metadata: Metadata = {
+  metadataBase: new URL("https://pilihin.raditiaradtia853.workers.dev"),
   title: "TimeCraft — Jadwal harian",
   description:
-    "Atur kegiatan, lihat jadwal mingguan, dan isi waktu luang otomatis dalam satu kalender pribadi.",
+    "Atur kegiatan, lihat jadwal mingguan, jadwal berulang, dan isi waktu luang otomatis dalam satu kalender pribadi.",
   applicationName: "TimeCraft",
   manifest: "/manifest.webmanifest",
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "TimeCraft",
+    title: "TimeCraft — Atur hari & isi waktu luang tanpa bingung",
+    description:
+      "Kalender harian pribadi, jadwal berulang, dan pengisi waktu luang otomatis — sinkron di laptop & HP.",
+    url: "https://pilihin.raditiaradtia853.workers.dev",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "TimeCraft — Jadwal harian & pengisi waktu luang",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TimeCraft — Atur hari & isi waktu luang tanpa bingung",
+    description:
+      "Kalender harian pribadi, jadwal berulang, dan pengisi waktu luang otomatis — tersedia di Web, Windows .exe, dan Android .apk.",
+    images: ["/og-image.png"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

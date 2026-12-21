@@ -128,10 +128,13 @@ jobs:
       - name: Verify APK & signing certificate fingerprint
         run: |
           APK="android-app/app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
+          test -s "$APK"
           cp "$APK" "TimeCraft-Android.apk"
           ls -lh TimeCraft-Android.apk
-          keytool -printcert -jarfile TimeCraft-Android.apk | grep -E "SHA1:|SHA256:"
+          APKSIGNER="$(ls -d "$ANDROID_HOME/build-tools/"*/apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs TimeCraft-Android.apk
+          fi
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4

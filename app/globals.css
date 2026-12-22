@@ -995,7 +995,7 @@ h3 {
 .tc-splash {
   display: none;
 }
-html[data-splash="1"] .tc-splash {
+html[data-splash] .tc-splash {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -1019,7 +1019,7 @@ html[data-splash="1"] .tc-splash {
   width: min(330px, 92vw, 95vh);
   height: auto;
 }
-.tc-splash[data-phase="leaving"] {
+html[data-splash="leaving"] .tc-splash {
   opacity: 0;
   pointer-events: none;
 }
@@ -1027,5 +1027,5 @@ html[data-splash="1"] .tc-splash {
   to { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-splash="1"] .tc-splash { display: none; }
+  html[data-splash] .tc-splash { display: none; }
 }

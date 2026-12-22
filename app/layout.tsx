@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { PwaRegister } from "@/components/InstallApp";
-import { SplashIntro } from "@/components/SplashIntro";
+import { SplashIntro, splashInitScript } from "@/components/SplashIntro";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -61,7 +61,8 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#14333d" },
   ],
 };
-const themeInitScript = `try{document.documentElement.classList.toggle('dark',localStorage.getItem('pilihin-theme')==='dark')}catch{}try{var nativeShell=navigator.userAgent.indexOf('TimeCraftApp')!==-1||!!window.TimeCraftNative||!!window.__TIMECRAFT_DESKTOP__;var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!nativeShell&&!reduced&&sessionStorage.getItem('timecraft-splash-seen')!=='piko'){document.documentElement.setAttribute('data-splash','1')}}catch{}`;
+const themeInitScript = `try{document.documentElement.classList.toggle('dark',localStorage.getItem('pilihin-theme')==='dark')}catch{}
+${splashInitScript}`;
 export default function RootLayout({
   children,
 }: {

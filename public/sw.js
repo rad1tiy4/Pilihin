@@ -1,9 +1,11 @@
-const CACHE_NAME = "timecraft-static-v2";
+const CACHE_NAME = "timecraft-static-v3";
 const PRECACHE_URLS = [
   "/offline.html",
   "/timecraft.svg",
   "/piko-sapa.svg",
   "/piko-idle.svg",
+  "/piko-selesai.svg",
+  "/piko-masuk.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",

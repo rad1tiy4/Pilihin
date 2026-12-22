@@ -2,12 +2,13 @@
 // share one 24-frame PNG. SVG embeds it so it also plays offline in an <img>.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { height, width, palette, intro, idle, start, frameMs } from "./piko.mjs";
+import { height, width, palette, intro, start, frameMs } from "./piko.mjs";
+import { agenda, complete, login, settle, idle } from "./piko-scenes.mjs";
 
 const root = file => new URL("../" + file, import.meta.url);
 const android = "android-app/app/src/main/res";
 const sheetFile = android + "/drawable-nodpi/piko.png";
-const copies = ["public", "desktop-app/ui", "download-site/public"];
+const copies = ["public", "desktop-app/ui"];
 const check = process.argv.includes("--check");
 
 function emit(file, content) {
@@ -17,8 +18,8 @@ function emit(file, content) {
 
 async function sheet(frames, file) {
   if (check) {
-    if (file) return readFileSync(root(file));
-    const src = readFileSync(root("public/piko-idle.svg"), "utf8");
+    if (file === sheetFile) return readFileSync(root(file));
+    const src = readFileSync(root(file), "utf8");
     return Buffer.from(src.match(/base64,([^"]+)/)[1], "base64");
   }
   const { default: sharp } = await import("sharp");
@@ -34,36 +35,67 @@ async function sheet(frames, file) {
   const png = await sharp(Buffer.from(pixels), {
     raw: { width: width * frames.length, height, channels: 4 },
   }).png().toBuffer();
-  if (file) {
+  if (file === sheetFile) {
     mkdirSync(new URL(".", root(file)), { recursive: true });
     writeFileSync(root(file), png);
   }
   return png;
 }
 
-function svg(png, times, timing, rest) {
-  assert.equal(png.readUInt32BE(16), times.length * width);
+function svg(png, count, rest, title, rules, animation) {
+  assert.equal(png.readUInt32BE(16), count * width);
   assert.equal(png.readUInt32BE(20), height);
-  const frames = times.map((t,i) => `${+t.toFixed(4)}%{transform:translateX(${-width*i}px)}`);
   return `<!-- Generated with node scripts/render-piko.mjs -->
 <svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 ${width} ${height}" width="360" height="290" overflow="hidden">
-<title>Piko menyapa kamu</title>
+<title>${title}</title>
 <style>
   image { image-rendering:pixelated; transform:translateX(${-width*rest}px) }
-  @keyframes piko { ${frames.join(" ")} 100%{transform:translateX(${-width*rest}px)} }
+  ${rules}
   @media (prefers-reduced-motion: no-preference) {
-    svg:not(:target) image { animation:piko ${timing} step-end both }
+    svg:not(:target) image { animation:${animation} }
   }
 </style>
-<image width="${width*times.length}" height="${height}" href="data:image/png;base64,${png.toString("base64")}"/>
+<image width="${width*count}" height="${height}" href="data:image/png;base64,${png.toString("base64")}"/>
 </svg>\n`;
 }
 
-const greeting = svg(await sheet(intro, sheetFile), intro.map((_,i) => i*100/intro.length),
-  frameMs * intro.length + "ms", intro.length - 1);
+function sequence(name, poses, offset = 0, last = offset) {
+  const duration = poses.reduce((ms, [hold]) => ms + hold, 0);
+  let elapsed = 0;
+  const at = index => `${+(100 * elapsed / duration).toFixed(4)}%{transform:translateX(${-width * index}px)}`;
+  const frames = poses.map(([hold], i) => {
+    const key = at(offset + i);
+    elapsed += hold;
+    return key;
+  });
+  return { duration, css: `@keyframes ${name} { ${frames.join(" ")} ${at(last)} }` };
+}
+
+const opening = intro.map(frame => [frameMs, frame]);
+const launch = sequence("piko", opening, 0, intro.length - 1);
+const greeting = svg(await sheet(intro, sheetFile), intro.length, intro.length - 1,
+  "Piko menyapa kamu", launch.css, `piko ${launch.duration}ms step-end both`);
 for (const dir of copies) emit(dir + "/piko-sapa.svg", greeting);
-emit("public/piko-idle.svg", svg(await sheet(idle.map(([,frame]) => frame)),
-  idle.map(([time]) => time), "7200ms infinite", 0));
+
+// The download hero plays its entrance just once. The loop has no backwards
+// fill so it cannot cover the entrance during its start delay.
+async function loop(file, title, poses, still, entrance = []) {
+  const frames = [...entrance, ...poses].map(([, frame]) => frame);
+  const cycle = sequence("cycle", poses, entrance.length);
+  let css = cycle.css;
+  let animation = `cycle ${cycle.duration}ms infinite step-end`;
+  if (entrance.length) {
+    const first = sequence("enter", entrance, 0, entrance.length);
+    css = first.css + "\n  " + css;
+    animation = `enter ${first.duration}ms step-end forwards, ${animation} ${first.duration}ms`;
+  }
+  emit(file, svg(await sheet(frames, file), frames.length, still, title, css, animation));
+}
+await loop("public/piko-idle.svg", "Piko mencatat rencana", agenda, 14);
+await loop("public/piko-selesai.svg", "Piko merayakan kegiatan yang selesai", complete, 5);
+await loop("public/piko-masuk.svg", "Piko dan kupu-kupu", login, 12);
+await loop("download-site/public/piko-sapa.svg", "Piko menyapa kamu", idle, intro.length - 1,
+  [...opening, ...settle]);
 
 // The system launch icon needs a separate, circular-mask-safe still pose.
 const paths = {};

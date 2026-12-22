@@ -1,12 +1,19 @@
 import Image from "next/image";
 
-export function Mascot() {
+const scenes = {
+  agenda: "/piko-idle.svg",
+  complete: "/piko-selesai.svg",
+  login: "/piko-masuk.svg",
+};
+
+export function Mascot({ scene }: { scene: keyof typeof scenes }) {
+  const src = scenes[scene];
   return (
     <picture className="illustration">
-      <source media="(prefers-reduced-motion: reduce)" srcSet="/piko-idle.svg#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcSet={src + "#still"} />
       <Image
         className="mascot-svg"
-        src="/piko-idle.svg"
+        src={src}
         width={360}
         height={290}
         alt=""

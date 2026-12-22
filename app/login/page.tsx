@@ -534,7 +534,7 @@ export default function LoginPage() {
             <br />
             tertata.
           </h2>
-          <Mascot />
+          <Mascot scene="login" />
         </section>
         <section className="login-form">
           <Link className="text-action back-home" href="/">

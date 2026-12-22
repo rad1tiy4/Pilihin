@@ -94,11 +94,12 @@ export function Overview({
   const active = next && next.start <= minute;
   const isToday = date === localDay(now);
   const count = blocks.length;
+  const allDone = count > 0 && blocks.every((b) => b.activity.completed);
   const summary = !count
     ? isToday
       ? "Apa rencanamu hari ini?"
       : "Belum ada kegiatan."
-    : blocks.every((b) => b.activity.completed)
+    : allDone
       ? "Semua kegiatan selesai!"
       : `${count} kegiatan terjadwal.`;
   return (
@@ -120,7 +121,7 @@ export function Overview({
             Tambah kegiatan
           </button>
         </div>
-        <Mascot />
+        <Mascot scene={allDone ? "complete" : "agenda"} />
       </section>
       <section className="clock-panel">
         <div className="clock-top">

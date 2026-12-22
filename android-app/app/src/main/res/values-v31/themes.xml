@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TimeCraft" parent="Base.Theme.TimeCraft">
+        <item name="android:windowSplashScreenBackground">@color/status_bar_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/piko_start</item>
+    </style>
+</resources>

@@ -55,7 +55,7 @@
             class="top-btn"
             href="https://pilihin.raditiaradtia853.workers.dev"
           >
-            Buka Web App
+            Buka web
           </a>
           <a
             class="top-btn hide-sm"
@@ -87,9 +87,9 @@
             </span>
             <h1>Dapatkan TimeCraft di semua perangkatmu</h1>
             <p>
-              Pasang TimeCraft di laptop dan HP supaya jadwal harian, pengisi
-              waktu luang otomatis, dan jadwal berulang bisa dibuka langsung
-              dari layar utama — tanpa ribet cari tab browser.
+              Buka jadwal harianmu langsung dari layar utama. Sekarang Piko versi piksel
+              berlari kecil, berhenti sebentar buat mengatur napas, lalu
+              melambai menyapamu.
             </p>
             <div class="hero-actions">
               <a
@@ -113,19 +113,20 @@
               </a>
             </div>
             <p class="hero-note" id="hero-note">
-              Gratis · Ringan · Selalu otomatis versi terbaru · Tersinkron antarperangkat.
+              Masuk dengan akun yang sama supaya jadwal di laptop dan HP tetap sinkron.
             </p>
           </div>
-          <div class="hero-art">
-            <img src="/teman-jadwal.svg" alt="Maskot TimeCraft" width="320" height="240" />
-          </div>
+          <picture class="hero-art">
+            <source media="(prefers-reduced-motion: reduce)" srcset="/piko-sapa.svg#still" />
+            <img src="/piko-sapa.svg" alt="Piko tersenyum sambil melambaikan tangan" width="360" height="290" />
+          </picture>
         </section>
 
         <section id="platform" aria-label="Pilih perangkat">
           <div class="section-head">
             <div>
               <h2>Pilih perangkatmu</h2>
-              <p>Semua versi terhubung langsung ke akun dan jadwal TimeCraft kamu.</p>
+              <p>Pakai versi web lewat browser? Cukup muat ulang halaman untuk mendapatkan pembaruan.</p>
             </div>
           </div>
 
@@ -145,17 +146,16 @@
                     <h3>Windows</h3>
                     <span class="device-tag">Perangkat kamu</span>
                   </div>
-                  <p class="card-sub">Windows 10 &amp; 11 · Native Rust (super ringan &amp; cepat)</p>
+                  <p class="card-sub"><strong class="version">v1.4.0</strong> · Windows 10 &amp; 11</p>
                 </div>
               </div>
               <p class="card-desc">
-                Unduh aplikasi Windows berbasis <strong>Rust (Tauri)</strong>
-                (<code>.exe</code>) yang super ringan (~4 MB), buka instan tanpa
-                lag, lengkap dengan animasi pembuka Piko.
+                Buka jadwal di jendela sendiri. TimeCraft mengingat ukuran
+                jendela terakhir yang kamu pakai.
               </p>
               <ol class="steps">
-                <li><span>1</span>Unduh dan jalankan <strong>TimeCraft-Setup.exe</strong> untuk pemasangan penuh di Windows.</li>
-                <li><span>2</span>Atau klik <strong>Pasang via Browser</strong> jika ingin memasang tanpa file installer.</li>
+                <li><span>1</span>Unduh dan jalankan <strong>TimeCraft-Setup.exe</strong>.</li>
+                <li><span>2</span>Ikuti petunjuk untuk memasang atau memperbarui TimeCraft.</li>
               </ol>
               <div class="card-actions">
                 <a
@@ -168,7 +168,7 @@
                   class="btn light"
                   href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
                 >
-                  Pasang via Browser
+                  Pasang versi web
                 </a>
               </div>
             </article>
@@ -229,30 +229,29 @@
                     <h3>Android</h3>
                     <span class="device-tag">Perangkat kamu</span>
                   </div>
-                  <p class="card-sub">Android 7+ · Rust Core + Login Google di aplikasi</p>
+                  <p class="card-sub"><strong class="version">v1.4.0</strong> · Android 7+</p>
                 </div>
               </div>
               <p class="card-desc">
-                Unduh APK Android (<code>.apk</code>) dengan core <strong>Rust</strong>,
-                animasi pembuka maskot Piko, dan <strong>pilih akun Google
-                langsung di dalam aplikasi</strong> tanpa pindah ke browser.
+                Pilih akun Google langsung di aplikasi untuk membuka jadwalmu
+                di HP.
               </p>
               <ol class="steps">
-                <li><span>1</span>Ketuk <strong>Unduh APK Android</strong> lalu buka file <code>TimeCraft-Android.apk</code> untuk memasang.</li>
-                <li><span>2</span>Jika diminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> (atau pakai opsi <strong>Pasang via Browser</strong>).</li>
+                <li><span>1</span>Unduh dan buka <strong>TimeCraft-Android.apk</strong>.</li>
+                <li><span>2</span>Ketuk <strong>Pasang</strong> atau pilih <strong>Perbarui</strong> kalau sudah punya versi lama.</li>
               </ol>
               <div class="card-actions">
                 <a
                   class="btn primary"
                   href="https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Android.apk"
                 >
-                  Unduh APK Android (.apk)
+                  Unduh APK Android
                 </a>
                 <a
                   class="btn light"
                   href="https://pilihin.raditiaradtia853.workers.dev/?install=1"
                 >
-                  Pasang via Browser
+                  Pasang versi web
                 </a>
               </div>
             </article>
@@ -341,10 +340,10 @@
             </p>
           </div>
           <div class="feature-item">
-            <strong>Jadwal berulang &amp; ringan</strong>
+            <strong>Jadwal berulang</strong>
             <p>
-              Buat rutinitas harian, hari kerja, atau mingguan sekali klik.
-              Ukuran super ringan dan pembaruan fitur masuk otomatis.
+              Cukup atur sekali untuk mengulang kegiatan setiap hari, setiap
+              hari kerja, atau setiap minggu.
             </p>
           </div>
         </section>
@@ -366,8 +365,6 @@
     <script>
       (function () {
         var APP_INSTALL_URL = "https://pilihin.raditiaradtia853.workers.dev/?install=1";
-        var WIN_EXE_URL = "https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Setup.exe";
-        var ANDROID_APK_URL = "https://github.com/rad1tiy4/Pilihin/releases/latest/download/TimeCraft-Android.apk";
 
         function detectOS() {
           var ua = navigator.userAgent || "";
@@ -389,13 +386,16 @@
         var heroSecondary = document.getElementById("hero-secondary-btn");
         var heroNote = document.getElementById("hero-note");
 
-        if (os === "windows") {
-          heroBadge.textContent = "Terdeteksi: Windows Desktop";
-          heroLabel.textContent = "Unduh Windows (.exe · Rust)";
-          heroBtn.href = WIN_EXE_URL;
-          heroSecondary.textContent = "Pasang via Browser (PWA)";
+        if (os === "windows" || os === "android") {
+          var download = activeCard.querySelector(".btn.primary");
+          heroBadge.textContent = activeCard.querySelector("h3").textContent + " · " + activeCard.querySelector(".version").textContent;
+          heroLabel.textContent = download.textContent.trim();
+          heroBtn.href = download.href;
+          heroSecondary.textContent = "Pasang versi web";
           heroSecondary.href = APP_INSTALL_URL;
-          heroNote.textContent = "Native Rust desktop (TimeCraft-Setup.exe) — super ringan & buka instan tanpa lag.";
+          heroNote.textContent = os === "windows"
+            ? "Sudah pakai versi lama? Jalankan file .exe yang baru untuk memperbarui aplikasi."
+            : "Sudah pakai versi lama? Buka APK yang baru, lalu ketuk Perbarui.";
         } else if (os === "macos") {
           heroBadge.textContent = "Terdeteksi: macOS";
           heroLabel.textContent = "Pasang TimeCraft untuk macOS";
@@ -404,13 +404,6 @@
           heroSecondary.href = "/files/Pasang-TimeCraft-macOS.command";
           heroSecondary.setAttribute("download", "Pasang-TimeCraft-macOS.command");
           heroNote.textContent = "Mendukung Safari Add to Dock (macOS Sonoma+) dan peluncur aplikasi Chrome/Edge.";
-        } else if (os === "android") {
-          heroBadge.textContent = "Terdeteksi: Android";
-          heroLabel.textContent = "Unduh Aplikasi Android (.apk)";
-          heroBtn.href = ANDROID_APK_URL;
-          heroSecondary.textContent = "Pasang via Browser (PWA)";
-          heroSecondary.href = APP_INSTALL_URL;
-          heroNote.textContent = "TimeCraft-Android.apk — Login Google langsung di aplikasi + animasi pembuka Piko.";
         } else if (os === "ios") {
           heroBadge.textContent = "Terdeteksi: iPhone / iPad";
           heroLabel.textContent = "Buka di Safari untuk Pasang";

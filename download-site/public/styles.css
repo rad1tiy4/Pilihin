@@ -234,6 +234,7 @@ button {
   align-items: center;
   gap: 24px;
   background:
+    linear-gradient(90deg, rgb(12 53 63 / 34%) 48%, transparent 75%),
     radial-gradient(64% 92% at 14% 12%, rgb(122 224 224 / 38%) 0%, transparent 66%),
     radial-gradient(56% 85% at 88% 82%, rgb(255 215 186 / 68%) 0%, transparent 68%),
     linear-gradient(115deg, #1f6c79 4%, #347c88 38%, #8cb4b2 71%, #f8cbb0 100%);
@@ -291,9 +292,8 @@ button {
   max-width: 100%;
 }
 
-.hero-note {
+.hero .hero-note {
   font-size: 0.8rem;
-  color: rgb(245 252 253 / 88%);
   overflow-wrap: break-word;
 }
 
@@ -306,15 +306,9 @@ button {
 }
 
 .hero-art img {
-  width: min(300px, 100%);
+  width: min(360px, 100%);
   height: auto;
   filter: drop-shadow(0 14px 24px rgb(16 58 68 / 22%));
-  animation: piko-float 3.8s ease-in-out infinite;
-}
-
-@keyframes piko-float {
-  0%, 100% { transform: translateY(0px) rotate(-1deg); }
-  50% { transform: translateY(-9px) rotate(1.5deg); }
 }
 
 /* Buttons */
@@ -506,6 +500,10 @@ button {
   margin-top: 2px;
 }
 
+.card-sub .version {
+  color: var(--accent);
+}
+
 .card-desc {
   font-size: 0.88rem;
   line-height: 1.6;
@@ -523,12 +521,15 @@ button {
 }
 
 .steps li {
-  display: flex;
-  gap: 8px;
+  position: relative;
+  padding-inline-start: 28px;
+  overflow-wrap: anywhere;
 }
 
 .steps span {
-  flex-shrink: 0;
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -696,12 +697,15 @@ button {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+    background:
+      radial-gradient(80% 42% at 84% 4%, #f8cbb0, transparent 82%),
+      linear-gradient(170deg, #8cb4b2, #1f6c79 36%, #185661);
   }
   .hero-art {
     order: -1;
   }
   .hero-art img {
-    width: min(210px, 58%);
+    width: min(210px, 72%);
   }
   .platform-grid {
     grid-template-columns: minmax(0, 1fr);

@@ -1,0 +1,12 @@
+<!-- Generated with node scripts/render-piko.mjs -->
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 36 29" width="360" height="290" overflow="hidden">
+<title>Piko menyapa kamu</title>
+<style>
+  image { image-rendering:pixelated; transform:translateX(0px) }
+  @keyframes piko { 0%{transform:translateX(0px)} 7%{transform:translateX(-36px)} 10%{transform:translateX(-72px)} 13%{transform:translateX(-108px)} 20%{transform:translateX(-144px)} 27%{transform:translateX(-180px)} 43%{transform:translateX(-216px)} 45%{transform:translateX(-252px)} 59%{transform:translateX(-288px)} 63%{transform:translateX(-324px)} 79%{transform:translateX(-360px)} 81%{transform:translateX(-396px)} 94%{transform:translateX(-432px)} 97%{transform:translateX(-468px)} 100%{transform:translateX(0px)} }
+  @media (prefers-reduced-motion: no-preference) {
+    svg:not(:target) image { animation:piko 7200ms infinite step-end both }
+  }
+</style>
+<image width="504" height="29" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfgAAAAdCAYAAABG1n76AAAACXBIWXMAAAPoAAAD6AG1e1JrAAADjUlEQVR4nO2dPY7UMBiG3e8Uc4G9BR0HGCEaGiiQKCimhwPQr0TBGTjAVCtNT80pkDgA0h4gKCMZmcjJxrEdv7afV/qK3Vklj97vbzLJaI1BCCGEEEIIIYRQfg2/Xw9u7HDKuoDUeNSk5g88+NOSqOe6/FHS1Jvi/qgBqfG4UmBS8wce/MlRSwoMpVngCVPpnJ2vb6RqRw5IjWeOiQKa90YtV/Do+jPHRH/Ne6OWq5I8ivVjlKQGpMijVNSK/hghwVOfP/TXsj9GSIo8Z+bzskFGSPDgD/VDfzF/mIfK++Lw+dMwxuXXl9XRFRA8+EP90F/MH+Zhbfvi/sd1GCOEZYkp+lNhNaDUPLFqnYd81ZUvePCH+tHsrxiW55g27VQ1oJw8W9QTD/mqK1/w4A/1c5XpL9vrPp7ji5e38J1/+trSxVfQjFYDysETox54esmXPe+a3+/FozSAFP2Bp576Uev348489haB71aBe64pk+813/HtXF49n9WAUvKkeLAitz9qPCXzldufEgtjDc+eA7pGf+Cpo37U+v24M4/7RmOMFDz26f/oK3cFoNQ8U5ZQ5fAnRq3nK7c/ey+MNf648dxrvfkDT131o9bvRzGe0LCzefMeUwPKxRNsTCaerRy95KvXBYY/deVLjUetfnrkuZ+wTHmevn+9hf358cPb/8L3d1HzWQ0oJ09osnLxbOHoKV85/VFreHjwp6X6Uev3JzEeX0xZppH06r00UE6eYHMy8bjHD2XrIV+hDLE8LHj8oX766ffHjPN5+ixA7HM3UctdEah1HnvcrVfNvfizVfDgD/VDfx2E5vPDz4+3GI8TwnL69upfJB2IJYFa5vEVTu0FlNqfWMGDP9QP/fUgMp/d49u5uBTuLI5e7opALfPEFk/r/qQQPPhD/dBfl0Lz2b1V4LugGv5cFyP1PJQDapkn+usODfqTwhN48If6ob8uwvPZXkzJLPhSQC3zpLhibs2fsZHcd9Tw4A/1Q3+VmIenFB+Jz/yjm/HnIgteEQiefvxJveDhwR/qh/46lFyoM88CleSRA4KnD39yLHh48If6ob9OJReqMebu3fvBjdI8ckDwtO9Pyvvv8OAP9UN/3YnMQ1fuN5Z8DEm+ElczEDz4Q/3QX8wf5mGN++K88ABf6geNqwSCB3+oH/qL+cM8ZF8kEAsVf6iffKK/8If66ae/EEIIIYQQQgghZJD5C12LGt5SUfh3AAAAAElFTkSuQmCC"/>
+</svg>

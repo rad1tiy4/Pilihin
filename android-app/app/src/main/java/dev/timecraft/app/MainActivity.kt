@@ -25,6 +25,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -44,7 +45,6 @@ class MainActivity : AppCompatActivity() {
         private const val OFFLINE_URL = "file:///android_asset/offline.html"
         private const val GOOGLE_WEB_CLIENT_ID =
             "779612426772-nkjmsg5omn8nue1djol1tep2trs1kn54.apps.googleusercontent.com"
-        private const val MIN_SPLASH_MS = 1850L
         private const val MAX_SPLASH_MS = 6000L
     }
 
@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
     private var splashView: TimeCraftSplashView? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var appPainted = false
-    private var minSplashDone = false
+    private var greetingFinished = false
     private var splashDismissed = false
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -84,14 +84,23 @@ class MainActivity : AppCompatActivity() {
         }
         rootContainer.addView(webView)
 
-        // Native GPU Canvas Splash berbasis simbol resmi Jam Pasir Waktu (0ms, tanpa WebView kedua!)
-        val showSplash = savedInstanceState == null
-        if (showSplash) {
+        // Piko menyapa sekali saat aplikasi dibuka, sambil WebView memuat halaman.
+        if (savedInstanceState == null) {
             splashView = TimeCraftSplashView(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
+                doOnPreDraw {
+                    mainHandler.postDelayed({ tryDismissSplash(force = true) }, MAX_SPLASH_MS)
+                    playGreeting {
+                        // Jangan lepas overlay di tengah proses menggambar frame pertama.
+                        mainHandler.post {
+                            greetingFinished = true
+                            tryDismissSplash()
+                        }
+                    }
+                }
             }
             rootContainer.addView(splashView)
         } else {
@@ -127,7 +136,7 @@ class MainActivity : AppCompatActivity() {
             builtInZoomControls = false
             displayZoomControls = false
             setSupportMultipleWindows(false)
-            userAgentString = "$userAgentString TimeCraftApp/1.3"
+            userAgentString = "$userAgentString TimeCraftApp/1.4"
         }
 
         webView.addJavascriptInterface(NativeBridge(), "TimeCraftNative")
@@ -157,7 +166,7 @@ class MainActivity : AppCompatActivity() {
                 if (url == OFFLINE_URL) {
                     markAppPainted()
                 } else if (!appPainted) {
-                    // Pastikan dashboard/login benar-benar ter-render (bukan teks loading) sebelum iris membuka
+                    // Tunggu sampai halaman jadwal atau login siap ditampilkan.
                     pollDomReady(view, 0)
                 }
             }
@@ -169,7 +178,6 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request.isForMainFrame && view.url != OFFLINE_URL) {
                     view.loadUrl(OFFLINE_URL)
-                    markAppPainted()
                 }
             }
         }
@@ -184,21 +192,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-
-        if (showSplash) {
-            mainHandler.postDelayed({
-                minSplashDone = true
-                tryDismissSplash()
-            }, MIN_SPLASH_MS)
-
-            mainHandler.postDelayed({
-                if (!splashDismissed) {
-                    appPainted = true
-                    minSplashDone = true
-                    tryDismissSplash()
-                }
-            }, MAX_SPLASH_MS)
-        }
 
         val incomingCallback = extractAuthCallbackUrl(intent)
         if (incomingCallback != null) {
@@ -242,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         ) { result ->
             if (result == "true") {
                 markAppPainted()
-            } else {
+            } else if (!splashDismissed && !appPainted) {
                 mainHandler.postDelayed({ pollDomReady(view, attempt + 1) }, 220L)
             }
         }
@@ -255,12 +248,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun tryDismissSplash() {
-        if (splashDismissed || !appPainted || !minSplashDone) return
+    private fun tryDismissSplash(force: Boolean = false) {
+        if (splashDismissed || (!force && (!appPainted || !greetingFinished))) return
         val overlay = splashView ?: return
         splashDismissed = true
-        // Gunakan transisi circular iris solid (bukan alpha fade) agar tidak ada teks bocor
-        overlay.startIrisExit {
+        mainHandler.removeCallbacksAndMessages(null)
+        overlay.dismiss {
             rootContainer.removeView(overlay)
             splashView = null
         }
@@ -384,6 +377,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        splashDismissed = true
         mainHandler.removeCallbacksAndMessages(null)
         splashView?.stopAnimation()
         splashView = null

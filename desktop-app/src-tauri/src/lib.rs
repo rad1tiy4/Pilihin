@@ -13,7 +13,7 @@ use url::Url;
 
 const APP_URL: &str = "https://pilihin.raditiaradtia853.workers.dev";
 const OAUTH_LOOPBACK_ADDR: &str = "127.0.0.1:41923";
-const MIN_SPLASH_MS: u64 = 1850;
+const MIN_SPLASH_MS: u64 = 2100;
 const MAX_SPLASH_MS: u64 = 6500;
 
 const ALLOWED_IN_APP_HOSTS: &[&str] = &[
@@ -277,7 +277,7 @@ pub fn run() {
             let handle = app.handle().clone();
             let saved = load_window_state(&handle);
 
-            // 1. Splash screen lokal (0ms) menampilkan animasi editorial Jam Pasir TimeCraft
+            // 1. Piko menyapa dari aset lokal sambil halaman utama dimuat
             let _splash = WebviewWindowBuilder::new(
                 app,
                 "splash",

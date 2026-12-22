@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (default v1.3.0)"
+        description: "Release tag (default v1.4.0)"
         required: false
-        default: "v1.3.0"
+        default: "v1.4.0"
 
 permissions:
   contents: write
@@ -29,6 +29,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Check Piko animation assets across platforms
+        run: node scripts/render-piko.mjs --check
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -166,14 +169,13 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || 'v1.3.0' }}
+          TAG: ${{ github.event.inputs.tag || 'v1.4.0' }}
         run: |
-          NOTES="Rilis **TimeCraft $TAG** — animasi pembuka editorial **Jam Pasir Waktu** baru!
+          NOTES="Piko versi piksel siap menyapamu di **TimeCraft $TAG**!
 
-          - **Android (\`TimeCraft-Android.apk\`):** Animasi pembuka baru 100% vektor presisi di GPU Canvas (4 blok jadwal tersedot masuk ke jam pasir → pasir peach mengisi ruang bawah → ring 360° mengunci → lockup TimeCraft + transisi circular iris tanpa teks loading bocor).
-          - **Windows (\`TimeCraft-Setup.exe\`):** Animasi pembuka **Jam Pasir Waktu** yang sama, ukuran super ringan (~1,4 MB), buka instan.
+          Saat kamu buka TimeCraft di Android, Windows, atau [web](https://pilihin.raditiaradtia853.workers.dev), Piko berlari kecil, berhenti sebentar buat mengatur napas, lalu melambaikan tangan. Di beranda, Piko juga bisa berkedip dan menyapamu.
 
-          Seluruh jadwal tersinkron langsung dengan [TimeCraft Web](https://pilihin.raditiaradtia853.workers.dev)."
+          Sudah pakai versi lama? Unduh dan pasang **TimeCraft-Android.apk** di Android atau **TimeCraft-Setup.exe** di Windows untuk melihat animasi baru."
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/TimeCraft-Setup.exe release-assets/TimeCraft-Android.apk --clobber --repo "${{ github.repository }}"
@@ -181,6 +183,7 @@ jobs:
           else
             gh release create "$TAG" release-assets/TimeCraft-Setup.exe release-assets/TimeCraft-Android.apk \
               --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
               --title "TimeCraft $TAG" \
               --notes "$NOTES" \
               --latest

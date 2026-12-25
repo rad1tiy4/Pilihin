@@ -133,7 +133,7 @@ export const login = [
   [150, watch(0, 12, 1, "blink")],
 ];
 
-// Only the download page settles from the opening wave into this quiet loop.
+// Settle from the opening wave into a quiet loop while waiting for the app.
 const rest = (breath, expression, leaf, gaze) =>
   sprite({arms: "relaxed", breath, expression, leaf, gaze});
 export const settle = [

@@ -1,5 +1,5 @@
 // Run "node scripts/render-piko.mjs" to regenerate the assets. All platforms
-// share one 24-frame PNG. SVG embeds it so it also plays offline in an <img>.
+// share one greeting + idle PNG. SVG embeds it for offline playback in an <img>.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { height, width, palette, intro, start, frameMs } from "./piko.mjs";
@@ -8,7 +8,7 @@ import { agenda, complete, login, settle, idle } from "./piko-scenes.mjs";
 const root = file => new URL("../" + file, import.meta.url);
 const android = "android-app/app/src/main/res";
 const sheetFile = android + "/drawable-nodpi/piko.png";
-const copies = ["public", "desktop-app/ui"];
+const copies = ["public", "desktop-app/ui", "download-site/public"];
 const check = process.argv.includes("--check");
 
 function emit(file, content) {
@@ -72,12 +72,19 @@ function sequence(name, poses, offset = 0, last = offset) {
 }
 
 const opening = intro.map(frame => [frameMs, frame]);
-const launch = sequence("piko", opening, 0, intro.length - 1);
-const greeting = svg(await sheet(intro, sheetFile), intro.length, intro.length - 1,
-  "Piko menyapa kamu", launch.css, `piko ${launch.duration}ms step-end both`);
-for (const dir of copies) emit(dir + "/piko-sapa.svg", greeting);
+const entrance = [...opening, ...settle];
+const timeline = [...entrance, ...idle];
+emit(android + "/values/piko.xml", `<!-- Generated with node scripts/render-piko.mjs -->
+<resources>
+    <integer name="piko_greeting_count">${opening.length}</integer>
+    <integer name="piko_loop_start">${entrance.length}</integer>
+    <integer-array name="piko_frame_ms">
+${timeline.map(([ms]) => `        <item>${ms}</item>`).join("\n")}
+    </integer-array>
+</resources>
+`);
 
-// The download hero plays its entrance just once. The loop has no backwards
+// Play the entrance just once. The loop has no backwards
 // fill so it cannot cover the entrance during its start delay.
 async function loop(file, title, poses, still, entrance = []) {
   const frames = [...entrance, ...poses].map(([, frame]) => frame);
@@ -89,26 +96,41 @@ async function loop(file, title, poses, still, entrance = []) {
     css = first.css + "\n  " + css;
     animation = `enter ${first.duration}ms step-end forwards, ${animation} ${first.duration}ms`;
   }
-  emit(file, svg(await sheet(frames, file), frames.length, still, title, css, animation));
+  const content = svg(await sheet(frames, file), frames.length, still, title, css, animation);
+  if (file === sheetFile) {
+    for (const dir of copies) emit(dir + "/piko-sapa.svg", content);
+  } else emit(file, content);
 }
 await loop("public/piko-idle.svg", "Piko mencatat rencana", agenda, 14);
 await loop("public/piko-selesai.svg", "Piko merayakan kegiatan yang selesai", complete, 5);
 await loop("public/piko-masuk.svg", "Piko dan kupu-kupu", login, 12);
-await loop("download-site/public/piko-sapa.svg", "Piko menyapa kamu", idle, intro.length - 1,
-  [...opening, ...settle]);
+await loop(sheetFile, "Piko menyapa kamu", idle, intro.length - 1, entrance);
 
-// The system launch icon needs a separate, circular-mask-safe still pose.
-const paths = {};
+// Android's system splash animates vector groups before our first draw.
+// Keep the running feet separate so they can swing about their hips.
+const layers = { body: {}, rear: {}, front: {} };
 for (const [y, row] of start.entries()) {
   for (const match of row.join("").matchAll(/([A-Za-z])\1*/g)) {
     const [run, color] = match;
+    const foot = color === "g" && y >= 22;
+    const paths = foot ? (match.index < 16 ? layers.rear : layers.front) : layers.body;
     paths[color] = (paths[color] ?? "") + `M${match.index} ${y}h${run.length}v1h-${run.length}Z`;
   }
 }
+const pathsFor = layer => Object.entries(layer).map(([key,d]) =>
+  `      <path android:fillColor="#${palette[key]}" android:pathData="${d}"/>`).join("\n");
 emit(android + "/drawable/piko_start.xml", `<!-- Generated with node scripts/render-piko.mjs -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp" android:height="288dp" android:viewportWidth="46" android:viewportHeight="46">
-  <group android:translateX="6" android:translateY="8">
-${Object.entries(paths).map(([key,d]) => `    <path android:fillColor="#${palette[key]}" android:pathData="${d}"/>`).join("\n")}
+  <group android:name="stride" android:translateX="6" android:translateY="8">
+    <group android:name="rear" android:pivotX="14" android:pivotY="23">
+${pathsFor(layers.rear)}
+    </group>
+    <group android:name="front" android:pivotX="21" android:pivotY="23">
+${pathsFor(layers.front)}
+    </group>
+    <group>
+${pathsFor(layers.body)}
+    </group>
   </group>
 </vector>\n`);

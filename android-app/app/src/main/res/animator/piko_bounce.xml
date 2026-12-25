@@ -1,0 +1,4 @@
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="translateY" android:valueType="floatType"
+    android:valueFrom="8" android:valueTo="6.5" android:duration="85"
+    android:repeatMode="reverse" android:repeatCount="11" />

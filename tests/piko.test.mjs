@@ -6,6 +6,26 @@ import { width, height, palette, intro, frameMs } from "../scripts/piko.mjs";
 import { agenda, complete, login, idle, settle } from "../scripts/piko-scenes.mjs";
 
 const opening = intro.map(frame => [frameMs, frame]);
+const read = path => readFileSync(new URL("../" + path, import.meta.url));
+
+test("Android, Windows and web share the greeting and waiting loop", () => {
+  const svg = read("download-site/public/piko-sapa.svg").toString().replaceAll("\r\n", "\n");
+  for (const dir of ["public", "desktop-app/ui"]) {
+    assert.equal(read(dir + "/piko-sapa.svg").toString().replaceAll("\r\n", "\n"), svg);
+  }
+  const res = "android-app/app/src/main/res/";
+  assert.deepEqual(read(res + "drawable-nodpi/piko.png"), Buffer.from(svg.match(/base64,([^"]+)/)[1], "base64"));
+  const xml = read(res + "values/piko.xml").toString();
+  const holds = [...xml.matchAll(/<item>(\d+)<\/item>/g)].map(m => Number(m[1]));
+  assert.deepEqual(holds, [...opening, ...settle, ...idle].map(([ms]) => ms));
+  const end = Number(xml.match(/piko_greeting_count">(\d+)/)[1]);
+  const loop = Number(xml.match(/piko_loop_start">(\d+)/)[1]);
+  assert.equal(end, opening.length);
+  assert.equal(holds.slice(0, end).reduce((a,b) => a+b), 2040);
+  assert.equal(loop, end + settle.length);
+  assert.ok(Math.max(...holds.slice(end)) < 700);
+});
+
 const assets = [
   ["public/piko-idle.svg", agenda],
   ["public/piko-masuk.svg", login],

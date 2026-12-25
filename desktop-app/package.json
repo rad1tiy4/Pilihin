@@ -1,6 +1,6 @@
 {
   "name": "timecraft-desktop",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "TimeCraft Desktop App (Rust + Tauri v2)",
   "scripts": {

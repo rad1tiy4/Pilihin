@@ -1,0 +1,6 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/piko_start">
+    <target android:name="stride" android:animation="@animator/piko_bounce" />
+    <target android:name="rear" android:animation="@animator/piko_rear" />
+    <target android:name="front" android:animation="@animator/piko_front" />
+</animated-vector>

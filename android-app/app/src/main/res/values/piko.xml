@@ -1,0 +1,50 @@
+<!-- Generated with node scripts/render-piko.mjs -->
+<resources>
+    <integer name="piko_greeting_count">24</integer>
+    <integer name="piko_loop_start">27</integer>
+    <integer-array name="piko_frame_ms">
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>85</item>
+        <item>130</item>
+        <item>170</item>
+        <item>240</item>
+        <item>480</item>
+        <item>420</item>
+        <item>460</item>
+        <item>130</item>
+        <item>520</item>
+        <item>450</item>
+        <item>440</item>
+        <item>330</item>
+        <item>130</item>
+        <item>650</item>
+        <item>540</item>
+        <item>410</item>
+        <item>510</item>
+        <item>140</item>
+        <item>470</item>
+        <item>530</item>
+    </integer-array>
+</resources>

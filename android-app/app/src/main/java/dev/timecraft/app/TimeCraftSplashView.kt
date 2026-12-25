@@ -10,13 +10,12 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
-import android.view.animation.LinearInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.animation.doOnEnd
 import kotlin.math.roundToInt
 
 // The same 36 × 29 pixel frames used in the web and Windows splash.
@@ -52,9 +51,12 @@ class TimeCraftSplashView(context: Context) : LinearLayout(context) {
     } else {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    private var greeting: ValueAnimator? = null
+    private val greetingCount = resources.getInteger(R.integer.piko_greeting_count)
+    private val loopStart = resources.getInteger(R.integer.piko_loop_start)
+    private val holds = resources.getIntArray(R.array.piko_frame_ms)
+    private var playback: Runnable? = null
     private val mascot = PikoSprite(context).apply {
-        if (!motionEnabled) showFrame(frameCount - 1)
+        if (!motionEnabled) showFrame(greetingCount - 1)
     }
     private val wordmark = TextView(context).apply {
         setText(R.string.app_name)
@@ -91,13 +93,25 @@ class TimeCraftSplashView(context: Context) : LinearLayout(context) {
 
     fun playGreeting(onFinished: () -> Unit) {
         if (!motionEnabled) return onFinished()
-        greeting = ValueAnimator.ofInt(0, mascot.frameCount).apply {
-            duration = mascot.frameCount * 85L
-            interpolator = LinearInterpolator()
-            addUpdateListener { mascot.showFrame(it.animatedValue as Int) }
-            doOnEnd { onFinished() }
-            start()
+        // Follow the same frame deadlines as the web. Once the wave ends,
+        // only the quiet poses repeat, even if the WebView takes a while.
+        var index = 0
+        var deadline = SystemClock.uptimeMillis()
+        val tick = object : Runnable {
+            override fun run() {
+                val now = SystemClock.uptimeMillis()
+                do {
+                    if (index == greetingCount) onFinished()
+                    mascot.showFrame(index)
+                    deadline += holds[index]
+                    index++
+                    if (index == holds.size) index = loopStart
+                } while (deadline <= now)
+                postDelayed(this, deadline - now)
+            }
         }
+        playback = tick
+        tick.run()
     }
 
     fun dismiss(onFinished: () -> Unit) {
@@ -107,9 +121,8 @@ class TimeCraftSplashView(context: Context) : LinearLayout(context) {
 
     fun stopAnimation() {
         animate().cancel()
-        greeting?.removeAllListeners()
-        greeting?.cancel()
-        greeting = null
+        playback?.let { removeCallbacks(it) }
+        playback = null
     }
 
     override fun onDetachedFromWindow() {

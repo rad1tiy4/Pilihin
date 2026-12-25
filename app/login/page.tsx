@@ -513,7 +513,7 @@ function LoginCard() {
         Pakai tanpa akun
       </Link>
       <p className="guest-note">
-        Jadwal tamu hanya di browser ini dan terpisah dari akun.
+        Jadwal tamu cuma ada di perangkat ini, terpisah dari akun.
       </p>
     </div>
   );

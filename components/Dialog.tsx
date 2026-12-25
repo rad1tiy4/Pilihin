@@ -7,11 +7,13 @@ export function Dialog({
   title,
   onClose,
   busy = false,
+  className = "",
   children,
 }: {
   title: string;
   onClose: () => void;
   busy?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -25,7 +27,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby="dialog-title"
-      className="dialog"
+      className={`dialog ${className}`}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();

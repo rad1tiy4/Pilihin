@@ -19,8 +19,8 @@ import {
   UserRound,
   LogOut,
   LogIn,
-  Cloud,
-  Laptop,
+  ChevronRight,
+  Clock3,
   ArrowRight,
   Check,
   X,
@@ -43,15 +43,14 @@ import {
 } from "@/lib/planner";
 import { Brand, ThemeButton } from "./Brand";
 import { useActivities } from "./useActivities";
-import { useLiquidPill } from "./useLiquidPill";
 import { Agenda, Collection, type Actions } from "./Agenda";
 import { MiniMonth, PlannerCalendar } from "./Calendar";
 import { FreeTime } from "./FreeTime";
 import type { AutoFillSelection } from "./AutoFillDialog";
-import { Overview } from "./Overview";
+import { Overview, localZone } from "./Overview";
 import { Dialog } from "./Dialog";
 import { Editor, type Draft } from "./Editor";
-import { useInstallApp } from "./InstallApp";
+import { DownloadLink, useInstallApp } from "./InstallApp";
 
 type Props = { initialItems: Item[]; userId: string | null; userEmail: string };
 const sections = [
@@ -118,9 +117,10 @@ function Planner({
   );
   const [filter, setFilter] = useState(0);
   const [search, setSearch] = useState("");
+  const install = useInstallApp();
   const [panel, setPanel] = useState<"help" | "account" | "install" | null>(
     () =>
-      new URLSearchParams(window.location.search).get("install") === "1"
+      install.canOffer && new URLSearchParams(window.location.search).get("install") === "1"
         ? "install"
         : null,
   );
@@ -131,15 +131,11 @@ function Planner({
     action?: { label: string; onClick: () => void };
   } | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const install = useInstallApp();
+  const avatar = guest || !userEmail ? <UserRound size={20} /> : userEmail[0].toUpperCase();
   const days = useMemo(() => indexDays(activities), [activities]);
   const blocks = days.get(date) ?? [];
   const untimed = activities.filter((a) => !a.schedule && !a.completed);
   const searchFocus = useRef(false);
-  const railRef = useLiquidPill<HTMLElement>(
-    view,
-    "[aria-current='page'] > span",
-  );
   const [viewDirection, setViewDirection] = useState(1);
   const [previousView, setPreviousView] = useState(view);
   if (previousView !== view) {
@@ -379,7 +375,7 @@ function Planner({
       setLeaving(false);
     }
   }
-  const agenda = { date, now, blocks, actions, onSelect: select };
+  const agenda = { date, now, blocks, days, actions, onSelect: select };
   const calendar = { date, today, days, onSelect: select };
   return (
     <div className="app">
@@ -408,31 +404,13 @@ function Planner({
             <span>Cari kegiatan</span>
             <kbd>Ctrl K</kbd>
           </button>
-          {install.canPrompt && (
-            <button
-              type="button"
-              className="install-pill"
-              title="Pasang TimeCraft di perangkat ini"
-              aria-label="Pasang aplikasi"
-              onClick={handleInstall}
-            >
-              <Download size={17} />
-              <span>Pasang</span>
-            </button>
-          )}
           <ThemeButton />
           <button
             className="profile"
             aria-label="Buka akun"
             onClick={() => setPanel("account")}
           >
-            <span className="avatar">
-              {guest ? (
-                <UserRound size={20} />
-              ) : (
-                userEmail.slice(0, 1).toUpperCase() || <UserRound size={20} />
-              )}
-            </span>
+            <span className="avatar">{avatar}</span>
             <span>
               {guest ? "Mode tamu" : userEmail.split("@")[0] || "Akun saya"}
             </span>
@@ -440,7 +418,7 @@ function Planner({
           </button>
         </div>
       </header>
-      <nav ref={railRef} aria-label="Menu utama" className="rail">
+      <nav aria-label="Menu utama" className="rail">
         {sections.map(({ id, label, Icon }) => (
           <a
             href={"#" + id}
@@ -469,6 +447,7 @@ function Planner({
       </nav>
       <main
         className="sheet"
+        data-view={view}
         id="konten"
         tabIndex={-1}
         aria-label={sections.find((section) => section.id === view)?.label}
@@ -488,7 +467,6 @@ function Planner({
               date={date}
               now={now}
               blocks={blocks}
-              todayBlocks={days.get(today) ?? []}
               actions={actions}
               onFind={() => {
                 location.hash = "luang";
@@ -577,108 +555,67 @@ function Planner({
       )}
       {panel === "account" && (
         <Dialog
-          title={guest ? "Mode tamu" : "Akun saya"}
+          title="Akun saya"
+          className="account-panel"
           onClose={() => setPanel(null)}
           busy={leaving}
         >
           <div className="account-info">
-            {guest ? <Laptop /> : <Cloud />}
+            <span className="avatar" aria-hidden="true">{avatar}</span>
             <div>
-              <strong>{guest ? "Tersimpan di browser" : userEmail}</strong>
+              <strong>{guest ? "Mode tamu" : userEmail}</strong>
               <p>
                 {guest
-                  ? "Jadwal tamu cuma ada di browser ini. Kalau data situs dihapus, jadwal tamu juga hilang. Jadwal akun tersimpan terpisah."
-                  : "Jadwal mengikuti jam lokal perangkat. Masuk dengan akun yang sama di HP dan laptop untuk menyinkronkannya."}
+                  ? "Jadwal tamu cuma tersimpan di perangkat ini dan terpisah dari jadwal akun."
+                  : "Pakai akun yang sama untuk menyinkronkan jadwal di perangkat lain."}
               </p>
             </div>
           </div>
-          <div className="install-card">
-            <Smartphone size={19} aria-hidden="true" />
+          <div className="account-menu">
             <div>
-              <strong>
-                {install.standalone ? "Aplikasi sudah terpasang" : "Pasang di desktop & HP"}
-              </strong>
-              <p>
-                {install.standalone
-                  ? "TimeCraft sedang dibuka sebagai aplikasi terpasang di perangkat ini."
-                  : install.canPrompt
-                    ? "Buka TimeCraft langsung dari layar utama atau desktop tanpa perlu lewat tab browser."
-                    : install.isIos
-                      ? "Di Safari iPhone/iPad, ketuk ikon Bagikan lalu pilih Tambahkan ke Layar Utama."
-                      : "Di Chrome atau Edge, klik ikon pasang di bilah alamat (laptop) atau menu ⋮ → Tambahkan ke layar utama (HP)."}
-              </p>
-              {install.canPrompt && !install.standalone && (
-                <button
-                  type="button"
-                  className="btn primary install-cta"
-                  onClick={handleInstall}
-                >
-                  <Download size={16} />
-                  Pasang sekarang
-                </button>
-              )}
-              <a
-                href="https://pilihin-download.raditiaradtia853.workers.dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-action install-portal-link"
-              >
-                Buka halaman unduh (Desktop &amp; HP)
-              </a>
+              <Clock3 size={19} />
+              Zona waktu
+              <span>{localZone(now)}</span>
             </div>
-          </div>
-          <div className="form-actions">
-            <button className="btn light" onClick={() => setPanel("help")}>
+            {install.canOffer && (
+              <button onClick={() => setPanel("install")} disabled={leaving}>
+                <Smartphone size={19} />
+                Pasang atau unduh aplikasi
+                <ChevronRight size={18} />
+              </button>
+            )}
+            <button onClick={() => setPanel("help")} disabled={leaving}>
+              <CircleHelp size={19} />
               Bantuan
+              <ChevronRight size={18} />
             </button>
-            {guest ? (
-              <Link href="/login" className="btn primary">
-                <LogIn size={17} />
-                Masuk atau daftar
-              </Link>
-            ) : (
-              <button
-                className="btn light"
-                onClick={signOut}
-                disabled={leaving}
-              >
-                <LogOut size={17} />
-                {leaving ? "Sebentar..." : "Keluar"}
+            {!guest && (
+              <button className="destructive" onClick={signOut} disabled={leaving}>
+                <LogOut size={19} />
+                {leaving ? "Sedang keluar…" : "Keluar"}
               </button>
             )}
           </div>
+          {guest && (
+            <Link href="/login" className="btn primary">
+              <LogIn size={18} />
+              Masuk atau daftar
+            </Link>
+          )}
         </Dialog>
       )}
-      {panel === "install" && (
+      {panel === "install" && install.canOffer && (
         <Dialog title="Pasang TimeCraft" onClose={() => setPanel(null)}>
-          <div className="install-card install-card-dialog">
-            <Smartphone size={20} aria-hidden="true" />
-            <div>
-              <strong>
-                {install.standalone
-                  ? "TimeCraft sudah terpasang"
-                  : "Pasang di desktop atau layar utama HP"}
-              </strong>
-              <p>
-                {install.standalone
-                  ? "Kamu sudah membuka TimeCraft lewat aplikasi terpasang di perangkat ini."
-                  : install.canPrompt
-                    ? "Tekan tombol di bawah untuk langsung memasang TimeCraft sebagai aplikasi mandiri."
-                    : install.isIos
-                      ? "Di Safari iPhone/iPad: ketuk ikon Bagikan (Share) di bawah layar, lalu pilih Tambahkan ke Layar Utama."
-                      : "Di Chrome atau Edge: klik ikon pasang di ujung kanan bilah alamat (laptop), atau buka menu ⋮ → Instal aplikasi / Tambahkan ke layar utama (HP)."}
-              </p>
-            </div>
-          </div>
+          <p className="muted">
+            {install.canPrompt
+              ? "Pasang TimeCraft supaya bisa dibuka langsung dari layar utama atau desktop."
+              : install.isIos
+                ? "Di Safari, ketuk Bagikan lalu pilih Tambahkan ke Layar Utama."
+                : "Di Chrome atau Edge, buka menu lalu pilih Instal aplikasi atau Tambahkan ke layar utama."}
+          </p>
           <div className="form-actions">
-            <button
-              type="button"
-              className="btn light"
-              onClick={() => setPanel(null)}
-            >
-              Nanti saja
-            </button>
-            {install.canPrompt && !install.standalone ? (
+            <DownloadLink />
+            {install.canPrompt && (
               <button
                 type="button"
                 className="btn primary"
@@ -688,15 +625,6 @@ function Planner({
                 <Download size={17} />
                 Pasang sekarang
               </button>
-            ) : (
-              <a
-                href="https://pilihin-download.raditiaradtia853.workers.dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn primary"
-              >
-                Lihat panduan perangkat
-              </a>
             )}
           </div>
         </Dialog>
@@ -723,7 +651,7 @@ function Planner({
             </p>
             <p>
               {guest
-                ? "Mode tamu hanya menyimpan jadwal di browser ini. Jadwal akun terpisah."
+                ? "Jadwal tamu cuma disimpan di perangkat ini, terpisah dari jadwal akun."
                 : "Jadwal akun tersinkron antarperangkat dan memakai jam lokal."}
             </p>
           </div>

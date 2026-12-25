@@ -9,7 +9,8 @@ import {
   Timer,
   Coffee,
   Dices,
-  Sparkles,
+  SlidersHorizontal,
+  ChevronDown,
   WandSparkles,
 } from "lucide-react";
 import {
@@ -71,6 +72,7 @@ export function FreeTime({
   const [start, setStart] = useState("06:00");
   const [end, setEnd] = useState("22:00");
   const [remaining, setRemaining] = useState(true);
+  const [showRange, setShowRange] = useState(false);
   const [draftDate, setDraftDate] = useState<string | null>(null);
   const [autoModal, setAutoModal] = useState<AutoModal>(null);
   const daySwitchRef = useLiquidPill<HTMLDivElement>(date);
@@ -92,10 +94,6 @@ export function FreeTime({
       <div className="page-title">
         <h1>Waktu luang</h1>
       </div>
-      <p className="muted">
-        Cari jeda kosong di sela kegiatanmu, atau biarkan TimeCraft mengisinya
-        otomatis.
-      </p>
       <div className="availability">
         <div className="range-controls">
           <label>
@@ -129,62 +127,81 @@ export function FreeTime({
               Besok
             </button>
           </div>
-          <div className="time-fields">
-            <label>
-              Dari jam
-              <input
-                type="time"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-              />
-            </label>
-            <label>
-              Sampai jam
-              <input
-                type="time"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-              />
-            </label>
-          </div>
-          {!valid && (
-            <p role="alert" className="form-error">
-              Pilih rentang jam dalam satu hari.
-            </p>
-          )}
-          <label>
-            Durasi minimal
-            <select
-              value={min}
-              onChange={(e) => setMin(Number(e.target.value))}
-            >
-              {[15, 30, 45, 60, 90, 120, 180, 240].map((value) => (
-                <option value={value} key={value}>
-                  {durationLabel(value)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {date === today && (
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={remaining}
-                onChange={(e) => setRemaining(e.target.checked)}
-              />
-              Mulai dari sekarang
-            </label>
-          )}
           <button
-            className="text-action"
-            onClick={() => {
-              setStart("00:00");
-              setEnd("00:00");
-              setRemaining(false);
-            }}
+            className="range-toggle"
+            onClick={() => setShowRange(!showRange)}
+            aria-expanded={showRange}
+            aria-controls="range-options"
           >
-            Lihat seharian
+            <SlidersHorizontal size={17} />
+            {showRange ? "Atur jam dan durasi" : valid ? (
+              <span>
+                {date === today && remaining && current >= from && current < to
+                  ? "Sekarang"
+                  : start}–{timeLabel(to)}
+                {" · "}Min. {durationLabel(min)}
+              </span>
+            ) : "Periksa jam"}
+            <ChevronDown size={18} />
           </button>
+          <div id="range-options">
+            <div className="time-fields">
+              <label>
+                Dari jam
+                <input
+                  type="time"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                />
+              </label>
+              <label>
+                Sampai jam
+                <input
+                  type="time"
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
+              </label>
+            </div>
+            {!valid && (
+              <p role="alert" className="form-error">
+                Pilih rentang jam dalam satu hari.
+              </p>
+            )}
+            <label>
+              Durasi minimal
+              <select
+                value={min}
+                onChange={(e) => setMin(Number(e.target.value))}
+              >
+                {[15, 30, 45, 60, 90, 120, 180, 240].map((value) => (
+                  <option value={value} key={value}>
+                    {durationLabel(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {date === today && (
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={remaining}
+                  onChange={(e) => setRemaining(e.target.checked)}
+                />
+                Mulai dari sekarang
+              </label>
+            )}
+            <button
+              className="text-action"
+              onClick={() => {
+                setStart("00:00");
+                setEnd("00:00");
+                setRemaining(false);
+              }}
+            >
+              Lihat seharian
+            </button>
+          </div>
         </div>
         <div>
           <div className="section-title">
@@ -199,22 +216,13 @@ export function FreeTime({
                 )}
               </p>
 
-              {/* Kartu Liquid Glass: Isi Waktu Luang Otomatis (Selalu Aktif) */}
               <div className="autofill-banner">
-                <div className="autofill-banner-copy">
-                  <div className="autofill-banner-head">
-                    <span className="autofill-badge">
-                      <Sparkles size={14} />
-                      {untimed.length > 0
-                        ? `${untimed.length} di daftarku · + ide spontan`
-                        : "Ide spontan sesuai jam"}
-                    </span>
-                  </div>
+                <div>
                   <h3>Isi waktu luang otomatis</h3>
                   <p>
-                    {untimed.length > 0
-                      ? "Biar TimeCraft acak kegiatan dari daftar belum dijadwalkan atau ide spontan dan langsung pasin ke jeda kosong."
-                      : "Langsung acak ide kegiatan yang pas dengan jam dan durasi kosongmu, atau simpan dulu daftar kegiatanmu sendiri."}
+                    {untimed.length
+                      ? `Pilih dari ${untimed.length} kegiatan tanpa jadwal atau coba ide baru yang pas dengan waktumu.`
+                      : "Cari ide untuk satu jeda atau susun beberapa kegiatan sekaligus."}
                   </p>
                 </div>
                 <div className="autofill-banner-actions">

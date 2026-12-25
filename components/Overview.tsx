@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  CalendarDays,
   Clock3,
   Plus,
   Timer,
@@ -20,7 +19,7 @@ import {
 import type { Actions } from "./Agenda";
 import { Mascot } from "./Mascot";
 
-function localZone(now: Date) {
+export function localZone(now: Date) {
   const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (name === "Asia/Jakarta" || name === "Asia/Pontianak") return "WIB";
   if (name === "Asia/Makassar") return "WITA";
@@ -76,46 +75,47 @@ export function Overview({
   date,
   now,
   blocks,
-  todayBlocks,
   actions,
   onFind,
 }: {
   date: string;
   now: Date;
   blocks: Block[];
-  todayBlocks: Block[];
   actions: Actions;
   onFind: () => void;
 }) {
   const minute = now.getHours() * 60 + now.getMinutes();
   const part = partOfDay(minute);
   const Icon = [Sunrise, Sun, Sunset, Moon][part];
-  const next = todayBlocks.find((b) => !b.activity.completed && b.end > minute);
-  const active = next && next.start <= minute;
   const isToday = date === localDay(now);
-  const count = blocks.length;
-  const allDone = count > 0 && blocks.every((b) => b.activity.completed);
-  const summary = !count
-    ? isToday
-      ? "Apa rencanamu hari ini?"
-      : "Belum ada kegiatan."
-    : allDone
-      ? "Semua kegiatan selesai!"
-      : `${count} kegiatan terjadwal.`;
+  const next = isToday && blocks.find((b) => !b.activity.completed && b.end > minute);
+  const active = next && next.start <= minute;
+  const allDone = blocks.length > 0 && blocks.every((b) => b.activity.completed);
   return (
     <div className="overview">
-      <section className="welcome">
+      <section className="welcome" data-sky={part}>
+        <svg
+          className="sky-light"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          shapeRendering="crispEdges"
+        >
+          <path
+            fill="currentColor"
+            d={part === 3
+              ? "M6 1h3v1H7v2H6v4h1v2h2v1h4v-1h2v2h-2v2h-2v1H6v-1H4v-1H3v-2H2V6h1V4h1V3h2Z"
+              : "M5 1h6v1h2v2h1v2h1v4h-1v2h-1v2h-2v1H5v-1H3v-2H2v-2H1V6h1V4h1V2h2Z"}
+          />
+        </svg>
         <div className="welcome-copy">
-          <div className="date-line">
-            <CalendarDays size={17} />
-            {dateLabel(date)}
-          </div>
           <h1>
-            {isToday
-              ? `Selamat ${periods[part].name.toLowerCase()}!`
-              : "Jadwal harian"}
+            {allDone
+              ? "Semua selesai!"
+              : isToday
+                ? `Selamat ${periods[part].name.toLowerCase()}!`
+                : "Jadwal harian"}
           </h1>
-          <p>{summary}</p>
+          <time className="date-line" dateTime={date}>{dateLabel(date)}</time>
           <button className="btn add-today" onClick={() => actions.onAdd()}>
             <Plus size={19} />
             Tambah kegiatan
@@ -123,7 +123,7 @@ export function Overview({
         </div>
         <Mascot scene={allDone ? "complete" : "agenda"} />
       </section>
-      <section className="clock-panel">
+      <section className="clock-panel" aria-label="Waktu sekarang">
         <div className="clock-top">
           <div>
             <h2>

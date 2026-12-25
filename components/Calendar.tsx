@@ -70,7 +70,37 @@ export function Arrows({
     </div>
   );
 }
-export function MiniMonth({ date, today, days, onSelect }: Props) {
+function DateButtons({ date, today, days, onSelect, range }: Props & {range: "week" | "month"}) {
+  return datesFor(date, range).map((d, i) => {
+    const count = days.get(d)?.length ?? 0;
+    const available = validDay(d);
+    return (
+      <button
+        key={d}
+        disabled={!available}
+        className={range === "month" && d.slice(0, 7) !== date.slice(0, 7) ? "outside" : ""}
+        aria-pressed={d === date}
+        aria-current={today === d ? "date" : undefined}
+        aria-label={available ? dateLabel(d) + (count ? ", " + count + " kegiatan" : "") : undefined}
+        onClick={() => onSelect(d)}
+      >
+        {range === "week" && <small>{weekdays[i]}</small>}
+        {available && <span>{Number(d.slice(-2))}{count > 0 && <i />}</span>}
+      </button>
+    );
+  });
+}
+
+export function WeekStrip(props: Props) {
+  return (
+    <div className="week-strip month-grid" role="group" aria-label="Pilih hari">
+      <DateButtons {...props} range="week" />
+    </div>
+  );
+}
+
+export function MiniMonth(props: Props) {
+  const { date, onSelect } = props;
   return (
     <section className="mini-month" aria-label="Kalender bulanan">
       <div className="section-title">
@@ -83,32 +113,7 @@ export function MiniMonth({ date, today, days, onSelect }: Props) {
             {d}
           </span>
         ))}
-        {datesFor(date, "month").map((d) => {
-          const count = days.get(d)?.length ?? 0;
-          const available = validDay(d);
-          return (
-            <button
-              key={d}
-              disabled={!available}
-              className={d.slice(0, 7) !== date.slice(0, 7) ? "outside" : ""}
-              aria-pressed={d === date}
-              aria-current={today === d ? "date" : undefined}
-              aria-label={
-                available
-                  ? dateLabel(d) + (count ? ", " + count + " kegiatan" : "")
-                  : undefined
-              }
-              onClick={() => showDay(d, onSelect)}
-            >
-              {available && (
-                <span>
-                  {Number(d.slice(-2))}
-                  {count > 0 && <i />}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        <DateButtons {...props} range="month" />
       </div>
     </section>
   );

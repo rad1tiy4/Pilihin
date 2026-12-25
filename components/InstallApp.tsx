@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { canOfferInstall, installedDisplay } from "@/lib/install";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,7 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 type InstallSnapshot = {
   canPrompt: boolean;
-  standalone: boolean;
+  canOffer: boolean;
   isIos: boolean;
 };
 
@@ -20,16 +21,6 @@ let initialized = false;
 
 function emit() {
   for (const listener of listeners) listener();
-}
-
-function isStandaloneMode() {
-  if (typeof window === "undefined") return false;
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    installedOverride ||
-    window.matchMedia("(display-mode: standalone)").matches ||
-    nav.standalone === true
-  );
 }
 
 function isIosDevice() {
@@ -47,6 +38,7 @@ function ensureListeners() {
   initialized = true;
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
+    if (!canOfferInstall(window, installedOverride)) return;
     deferredPrompt = event as BeforeInstallPromptEvent;
     emit();
   });
@@ -55,14 +47,12 @@ function ensureListeners() {
     installedOverride = true;
     emit();
   });
-  window
-    .matchMedia("(display-mode: standalone)")
-    .addEventListener("change", () => emit());
+  window.matchMedia(installedDisplay).addEventListener("change", emit);
 }
 
 const serverSnapshot: InstallSnapshot = {
   canPrompt: false,
-  standalone: false,
+  canOffer: false,
   isIos: false,
 };
 
@@ -70,17 +60,17 @@ let cachedSnapshot: InstallSnapshot = serverSnapshot;
 
 function getSnapshot(): InstallSnapshot {
   ensureListeners();
-  const nextCanPrompt = Boolean(deferredPrompt) && !isStandaloneMode();
-  const nextStandalone = isStandaloneMode();
+  const canOffer = canOfferInstall(window, installedOverride);
+  const nextCanPrompt = canOffer && Boolean(deferredPrompt);
   const nextIos = isIosDevice();
   if (
     cachedSnapshot.canPrompt !== nextCanPrompt ||
-    cachedSnapshot.standalone !== nextStandalone ||
+    cachedSnapshot.canOffer !== canOffer ||
     cachedSnapshot.isIos !== nextIos
   ) {
     cachedSnapshot = {
       canPrompt: nextCanPrompt,
-      standalone: nextStandalone,
+      canOffer,
       isIos: nextIos,
     };
   }
@@ -105,7 +95,9 @@ export function useInstallApp() {
   async function promptInstall(): Promise<
     "accepted" | "dismissed" | "unavailable"
   > {
-    if (!deferredPrompt) return "unavailable";
+    if (!deferredPrompt || !canOfferInstall(window, installedOverride)) {
+      return "unavailable";
+    }
     const promptEvent = deferredPrompt;
     deferredPrompt = null;
     emit();
@@ -123,6 +115,21 @@ export function useInstallApp() {
   }
 
   return { ...snapshot, promptInstall };
+}
+
+export function DownloadLink() {
+  const { canOffer } = useInstallApp();
+  if (!canOffer) return null;
+  return (
+    <a
+      href="https://pilihin-download.raditiaradtia853.workers.dev"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="btn light"
+    >
+      Unduh APK atau EXE
+    </a>
+  );
 }
 
 export function PwaRegister() {

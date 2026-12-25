@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Brand, ThemeButton } from "@/components/Brand";
+import { DownloadLink } from "@/components/InstallApp";
 
 export const metadata: Metadata = {
   title: "Kebijakan Privasi — TimeCraft",
@@ -63,12 +64,7 @@ export default function PrivacyPage() {
             <Link href="/" className="btn primary">
               Kembali ke TimeCraft
             </Link>
-            <a
-              href="https://pilihin-download.raditiaradtia853.workers.dev"
-              className="btn light"
-            >
-              Halaman Unduh
-            </a>
+            <DownloadLink />
           </div>
         </div>
       </main>

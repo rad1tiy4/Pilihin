@@ -29,7 +29,7 @@ import {
   scheduleLabel,
   timeLabel,
 } from "@/lib/planner";
-import { Arrows } from "./Calendar";
+import { Arrows, WeekStrip } from "./Calendar";
 import { useLiquidPill } from "./useLiquidPill";
 import { useState } from "react";
 
@@ -144,6 +144,7 @@ type AgendaProps = {
   date: string;
   now: Date;
   blocks: Block[];
+  days: Map<string, Block[]>;
   actions: Actions;
   onSelect: (date: string) => void;
   compact?: boolean;
@@ -152,6 +153,7 @@ export function Agenda({
   date,
   now,
   blocks,
+  days,
   actions,
   onSelect,
   compact = false,
@@ -179,6 +181,7 @@ export function Agenda({
           )}
         </div>
       </div>
+      {!compact && <WeekStrip date={date} days={days} today={today} onSelect={onSelect} />}
       {blocks.length ? (
         <>
           <div className="day-summary">
@@ -219,7 +222,7 @@ export function Agenda({
         </>
       ) : (
         <>
-          <p className="helper">Pilih waktu untuk menambahkan kegiatan.</p>
+          <p className="helper">Pilih waktu untuk menambah kegiatan.</p>
           <div className="quick-list">
             {periods.map((period, i) => {
               const Icon = icons[i];
@@ -240,7 +243,7 @@ export function Agenda({
                   </span>
                   <strong>{period.name}</strong>
                   <span className="period-time">
-                    {timeLabel(period.start)} – {timeLabel(period.end)}
+                  {timeLabel(period.start)}–{timeLabel(period.end)}
                   </span>
                   <span className="quick-plus">
                     <Plus size={19} />
@@ -255,7 +258,7 @@ export function Agenda({
   );
 }
 
-const filters = ["Semua", "Terjadwal", "Belum dijadwalkan", "Selesai"];
+const filters = ["Semua", "Terjadwal", "Tanpa jadwal", "Selesai"];
 export function Collection({
   activities,
   actions,
@@ -373,7 +376,7 @@ export function Collection({
                 Belum tahu jamnya? Simpan dulu, lalu jadwalkan nanti.
               </p>
               <button
-                className="btn primary"
+                  className="btn light"
                 onClick={() => actions.onAdd(undefined, undefined, true)}
               >
                 Simpan tanpa jadwal
